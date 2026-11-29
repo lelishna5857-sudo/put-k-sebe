@@ -1,0 +1,5 @@
+{
+  "name": "put-k-sebe-bots",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-05-01"
+}
