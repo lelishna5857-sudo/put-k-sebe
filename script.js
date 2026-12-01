@@ -22,7 +22,7 @@ const cardMedia = {
   12: { image: 'images/12_Драма.jpg', audio: 'audio/11.mp3' },
   13: { image: 'images/13_Своё_мнение.jpg', audio: 'audio/12.mp3' },
   14: { image: 'images/14_Чужие_ожидания.jpg', audio: 'audio/17.mp3' },
-  15: { image: 'images/15_Границы.jpg', audio: 'audio/16.mp3' },
+  15: { image: 'images/15_Границы.jpg', audio: 'audio/16.mp3?v=clarity-1' },
   16: { image: 'images/16_Ответственность.jpg', audio: 'audio/15.mp3' },
   17: { image: 'images/17_Чужие_эмоции.jpg', audio: 'audio/14.mp3' },
   18: { image: 'images/18_Нет_без_вины.jpg', audio: 'audio/13.mp3' },
