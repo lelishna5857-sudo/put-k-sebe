@@ -6,6 +6,7 @@ const CARDS = CARDS_DATA.map(([title,situation,mood,practice], index) => ({
 }));
 const byId = id => CARDS.find(card => card.id === Number(id));
 // Заполняется по номеру карты после сверки авторских файлов.
+// Номера исходных MP3 могут отличаться от номера карты. Записи сверены по словам настроя.
 const cardMedia = {
   1: { image: 'images/01_Страх.jpg', audio: 'audio/01.mp3' },
   2: { image: 'images/02_Вина.jpg', audio: 'audio/02.mp3' },
@@ -16,15 +17,15 @@ const cardMedia = {
   7: { image: 'images/07_Изгой.jpg', audio: 'audio/07.mp3' },
   8: { image: 'images/08_Непринятие.jpg', audio: 'audio/08.mp3' },
   9: { image: 'images/09_Отвержение.jpg', audio: 'audio/09.mp3' },
-  10: { image: 'images/10_Стыд_позор.jpg', audio: 'audio/10.mp3' },
-  11: { image: 'images/11_Недопонимание.jpg', audio: 'audio/11.mp3' },
-  12: { image: 'images/12_Драма.jpg', audio: 'audio/12.mp3' },
-  13: { image: 'images/13_Своё_мнение.jpg', audio: 'audio/13.mp3' },
-  14: { image: 'images/14_Чужие_ожидания.jpg', audio: 'audio/14.mp3' },
-  15: { image: 'images/15_Границы.jpg', audio: 'audio/15.mp3' },
-  16: { image: 'images/16_Ответственность.jpg', audio: 'audio/16.mp3' },
-  17: { image: 'images/17_Чужие_эмоции.jpg', audio: 'audio/17.mp3' },
-  18: { image: 'images/18_Нет_без_вины.jpg', audio: 'audio/18.mp3' },
+  10: { image: 'images/10_Стыд_позор.jpg', audio: 'audio/18.mp3' },
+  11: { image: 'images/11_Недопонимание.jpg', audio: 'audio/10.mp3' },
+  12: { image: 'images/12_Драма.jpg', audio: 'audio/11.mp3' },
+  13: { image: 'images/13_Своё_мнение.jpg', audio: 'audio/12.mp3' },
+  14: { image: 'images/14_Чужие_ожидания.jpg', audio: 'audio/17.mp3' },
+  15: { image: 'images/15_Границы.jpg', audio: 'audio/16.mp3' },
+  16: { image: 'images/16_Ответственность.jpg', audio: 'audio/15.mp3' },
+  17: { image: 'images/17_Чужие_эмоции.jpg', audio: 'audio/14.mp3' },
+  18: { image: 'images/18_Нет_без_вины.jpg', audio: 'audio/13.mp3' },
   19: { image: 'images/19_Право_хотеть.jpg', audio: 'audio/19.mp3' },
   20: { image: 'images/20_Истинное_желание.jpg', audio: 'audio/20.mp3' },
   21: { image: 'images/21_Мечта.jpg', audio: 'audio/21.mp3' },
