@@ -1,0 +1,347 @@
+media:
+- name: portraits
+  label: Фотографии автора
+  input: about
+  output: about
+  categories:
+  - image
+components:
+  card:
+    type: object
+    fields:
+    - name: title
+      label: Название
+      type: string
+      required: true
+    - name: situation
+      label: Ситуация
+      type: text
+      required: true
+    - name: mood
+      label: Настрой
+      type: text
+      required: true
+    - name: practice
+      label: Практика
+      type: text
+      required: true
+content:
+- name: home
+  label: Блоки сайта
+  type: file
+  path: content/home.json
+  fields:
+  - name: hero
+    label: Первый экран
+    type: object
+    fields:
+    - name: title
+      label: Название
+      type: string
+      required: true
+    - name: eyebrow
+      label: Надзаголовок
+      type: string
+      required: true
+    - name: lead
+      label: Вступление
+      type: text
+      required: true
+    - name: sample
+      label: Ссылка на карту «Цель»
+      type: string
+      required: true
+    - name: button
+      label: Кнопка
+      type: string
+      required: true
+    - name: note
+      label: Подпись
+      type: string
+      required: true
+    - name: botUrl
+      label: Ссылка на демобота (после подключения)
+      type: string
+  - name: how
+    label: Как это работает
+    type: object
+    fields:
+    - name: title
+      label: Заголовок
+      type: string
+      required: true
+    - name: steps
+      label: Шаги
+      type: object
+      list:
+        min: 1
+      fields:
+      - name: title
+        label: Заголовок
+        type: string
+        required: true
+      - name: body
+        label: Текст
+        type: text
+        required: true
+  - name: demo
+    label: Выбор карты
+    type: object
+    fields:
+    - name: title
+      label: Заголовок
+      type: string
+      required: true
+    - name: description
+      label: Описание
+      type: text
+      required: true
+    - name: hint
+      label: Подсказка
+      type: string
+      required: true
+  - name: audience
+    label: Для кого
+    type: object
+    fields:
+    - name: title
+      label: Заголовок
+      type: string
+      required: true
+    - name: items
+      label: Пункты
+      type: object
+      list:
+        min: 1
+      fields:
+      - name: body
+        label: Текст
+        type: text
+        required: true
+  - name: inside
+    label: Что внутри
+    type: object
+    fields:
+    - name: title
+      label: Заголовок
+      type: string
+      required: true
+    - name: items
+      label: Возможности
+      type: object
+      list:
+        min: 1
+      fields:
+      - name: title
+        label: Название
+        type: string
+        required: true
+      - name: body
+        label: Описание
+        type: text
+        required: true
+  - name: price
+    label: Доступ и тариф
+    type: object
+    fields:
+    - name: title
+      label: Заголовок
+      type: string
+      required: true
+    - name: name
+      label: Название тарифа
+      type: string
+      required: true
+    - name: amount
+      label: Цена на странице
+      type: string
+      required: true
+    - name: terms
+      label: Условия
+      type: text
+      required: true
+    - name: status
+      label: Статус продаж
+      type: text
+      required: true
+    - name: button
+      label: Кнопка
+      type: string
+      required: true
+  - name: author
+    label: Об авторе
+    type: object
+    fields:
+    - name: title
+      label: Заголовок
+      type: string
+      required: true
+    - name: name
+      label: Имя
+      type: string
+      required: true
+    - name: bio
+      label: Биография
+      type: text
+      required: true
+    - name: portrait
+      label: Портрет
+      type: image
+      required: true
+      options:
+        media: portraits
+  - name: faq
+    label: Вопросы и ответы
+    type: object
+    fields:
+    - name: title
+      label: Заголовок
+      type: string
+      required: true
+    - name: items
+      label: Вопросы
+      type: object
+      list:
+        min: 1
+      fields:
+      - name: question
+        label: Вопрос
+        type: string
+        required: true
+      - name: answer
+        label: Ответ
+        type: text
+        required: true
+  - name: closing
+    label: Завершение страницы
+    type: object
+    fields:
+    - name: title
+      label: Заголовок
+      type: string
+      required: true
+    - name: body
+      label: Текст
+      type: text
+      required: true
+    - name: button
+      label: Кнопка
+      type: string
+      required: true
+    - name: footer
+      label: Подвал
+      type: text
+      required: true
+- name: cards
+  label: Тексты 36 карт
+  type: file
+  path: content/cards.json
+  fields:
+  - name: card01
+    label: 1. Страх
+    component: card
+  - name: card02
+    label: 2. Вина
+    component: card
+  - name: card03
+    label: 3. Обида
+    component: card
+  - name: card04
+    label: 4. Сожаление
+    component: card
+  - name: card05
+    label: 5. Отрицание
+    component: card
+  - name: card06
+    label: 6. Любовь без примесей
+    component: card
+  - name: card07
+    label: 7. Изгой
+    component: card
+  - name: card08
+    label: 8. Непринятие
+    component: card
+  - name: card09
+    label: 9. Отвержение
+    component: card
+  - name: card10
+    label: 10. Стыд, позор
+    component: card
+  - name: card11
+    label: 11. Недопонимание
+    component: card
+  - name: card12
+    label: 12. Драма
+    component: card
+  - name: card13
+    label: 13. Своё мнение
+    component: card
+  - name: card14
+    label: 14. Чужие ожидания
+    component: card
+  - name: card15
+    label: 15. Границы
+    component: card
+  - name: card16
+    label: 16. Ответственность
+    component: card
+  - name: card17
+    label: 17. Чужие эмоции
+    component: card
+  - name: card18
+    label: 18. «Нет» без вины
+    component: card
+  - name: card19
+    label: 19. Право хотеть
+    component: card
+  - name: card20
+    label: 20. Истинное желание
+    component: card
+  - name: card21
+    label: 21. Мечта
+    component: card
+  - name: card22
+    label: 22. Ценности
+    component: card
+  - name: card23
+    label: 23. Смысл
+    component: card
+  - name: card24
+    label: 24. Цель
+    component: card
+  - name: card25
+    label: 25. Опора
+    component: card
+  - name: card26
+    label: 26. Любовь к себе
+    component: card
+  - name: card27
+    label: 27. Вера в себя
+    component: card
+  - name: card28
+    label: 28. Достоинство
+    component: card
+  - name: card29
+    label: 29. Уверенность
+    component: card
+  - name: card30
+    label: 30. Возможности
+    component: card
+  - name: card31
+    label: 31. Решение
+    component: card
+  - name: card32
+    label: 32. Первый шаг
+    component: card
+  - name: card33
+    label: 33. Действие
+    component: card
+  - name: card34
+    label: 34. Настойчивость
+    component: card
+  - name: card35
+    label: 35. Реализация
+    component: card
+  - name: card36
+    label: 36. Благодарность
+    component: card

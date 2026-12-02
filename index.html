@@ -7,7 +7,7 @@
   <meta name="description" content="Голосовая метафорическая колода: вытяни карту и получи короткий медитативный настрой. Слушай авторские записи и делай расклады прямо на сайте.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Montserrat:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=single-price">
 </head>
 <body>
@@ -15,150 +15,151 @@
 
   <!-- 1. ПЕРВЫЙ ЭКРАН -->
   <header class="hero">
-    <p class="eyebrow">Голосовая метафорическая колода</p>
-    <h1>Путь к себе</h1>
+    <p class="eyebrow" data-copy="hero.eyebrow">Голосовая метафорическая колода</p>
+    <h1 data-copy="hero.title">Путь к себе</h1>
     <div class="divider" aria-hidden="true"><span></span></div>
-    <p class="lead">Вытяни карту и прочитай свой настрой на день. Послушай <a href="?card=24" style="color:inherit">авторскую запись к карте «Цель»</a>.</p>
+    <p class="lead"><span data-copy="hero.lead">Вытяни карту и прочитай свой настрой на день. Послушай</span> <a href="?card=24" style="color:inherit" data-copy="hero.sample">авторскую запись к карте «Цель»</a>.</p>
     <div class="buttons">
-      <a class="btn btn-gold" href="#demo">Открыть колоду</a>
+      <a class="btn btn-gold" href="#demo" data-copy="hero.button">Открыть колоду</a>
+      <span id="trial-link" hidden><a class="btn btn-line">Бесплатная неделя в боте</a></span>
     </div>
-    <p class="note">Слушай карты и выбирай свой настрой на день</p>
+    <p class="note" data-copy="hero.note">Слушай карты и выбирай свой настрой на день</p>
   </header>
 
   <main>
     <!-- 2. КАК ЭТО РАБОТАЕТ -->
     <section class="section" id="how">
-      <h2>Как это работает</h2>
-      <ol class="steps">
+      <h2 data-copy="how.title">Как это работает</h2>
+      <ol class="steps" data-list="how.steps">
         <li>
           <span class="num">1</span>
-          <h3>Выбираешь карту</h3>
-          <p>Делаешь вдох, думаешь о своём дне и выбираешь одну из закрытых карт.</p>
+          <h3 data-item="title">Выбираешь карту</h3>
+          <p data-item="body">Делаешь вдох, думаешь о своём дне и выбираешь одну из закрытых карт.</p>
         </li>
         <li>
           <span class="num">2</span>
-          <h3>Читаешь настрой</h3>
-          <p>Ситуация, короткий настрой и маленькая практика на сегодня.</p>
+          <h3 data-item="title">Читаешь настрой</h3>
+          <p data-item="body">Ситуация, короткий настрой и маленькая практика на сегодня.</p>
         </li>
         <li>
           <span class="num">3</span>
-          <h3>Делаешь практику</h3>
-          <p>Выбираешь один небольшой шаг на сегодня.</p>
+          <h3 data-item="title">Делаешь практику</h3>
+          <p data-item="body">Выбираешь один небольшой шаг на сегодня.</p>
         </li>
       </ol>
     </section>
 
     <!-- 3. ДЕМО -->
     <section class="section" id="demo">
-      <h2>Попробуй прямо здесь</h2>
-      <p class="section-sub">Все 36 карт доступны здесь: выбери карту, открой карту дня или сделай расклад.</p>
+      <h2 data-copy="demo.title">Попробуй прямо здесь</h2>
+      <p class="section-sub" data-copy="demo.description">Все 36 карт доступны здесь: выбери карту, открой карту дня или сделай расклад.</p>
 
       <div class="buttons reading-actions"><button class="btn btn-line" id="pick-button" type="button">Выбрать карту</button><button class="btn btn-line" id="day-button" type="button">Карта дня</button><button class="btn btn-gold" id="spread-button" type="button">Расклад на 3 карты</button></div>
       <div class="demo" id="demo-box">
-        <p class="hint" id="reading-hint">Нажмите на рубашку, чтобы открыть карту.</p>
+        <p class="hint" id="reading-hint" data-copy="demo.hint">Нажмите на рубашку, чтобы открыть карту.</p>
         <div id="reading"></div>
       </div>
     </section>
 
     <!-- 4. ДЛЯ КОГО -->
     <section class="section" id="for">
-      <h2>Для кого эта колода</h2>
-      <ul class="list">
-        <li>Для тех, кто занимается саморазвитием и хочет начинать утро с мягкого настроя.</li>
-        <li>Для тех, кто устал «копать» себя и хочет один маленький шаг, а не ещё одну сложную практику.</li>
-        <li>Для тех, кто часто тянет всё на себе и ищет опору внутри.</li>
-        <li>Для тех, у кого на себя есть всего 5 минут.</li>
+      <h2 data-copy="audience.title">Для кого эта колода</h2>
+      <ul class="list" data-list="audience.items">
+        <li data-item="body">Для тех, кто занимается саморазвитием и хочет начинать утро с мягкого настроя.</li>
+        <li data-item="body">Для тех, кто устал «копать» себя и хочет один маленький шаг, а не ещё одну сложную практику.</li>
+        <li data-item="body">Для тех, кто часто тянет всё на себе и ищет опору внутри.</li>
+        <li data-item="body">Для тех, у кого на себя есть всего 5 минут.</li>
       </ul>
     </section>
 
     <!-- 5. ЧТО ВНУТРИ -->
     <section class="section" id="inside">
-      <h2>Что внутри</h2>
-      <div class="grid">
-        <div class="tile"><b>36 карт</b><span>6 блоков: от вины и права хотеть до опоры и первого шага</span></div>
-        <div class="tile"><b>Карта дня</b><span>Одна карта и один настрой на сегодня</span></div>
-        <div class="tile"><b>Расклад на 3 карты</b><span>Что меня держит, что важно понять, на что опереться</span></div>
-        <div class="tile"><b>Авторские записи</b><span>У каждой карты есть свой аудионастрой</span></div>
-        <div class="tile"><b>Тексты колоды</b><span>36 настроев и практик в женском роде</span></div>
-        <div class="tile"><b>В своём ритме</b><span>Возвращайтесь к текстам карт и практикам когда удобно</span></div>
+      <h2 data-copy="inside.title">Что внутри</h2>
+      <div class="grid" data-list="inside.items">
+        <div class="tile"><b data-item="title">36 карт</b><span data-item="body">6 блоков: от вины и права хотеть до опоры и первого шага</span></div>
+        <div class="tile"><b data-item="title">Карта дня</b><span data-item="body">Одна карта и один настрой на сегодня</span></div>
+        <div class="tile"><b data-item="title">Расклад на 3 карты</b><span data-item="body">Что меня держит, что важно понять, на что опереться</span></div>
+        <div class="tile"><b data-item="title">Авторские записи</b><span data-item="body">У каждой карты есть свой аудионастрой</span></div>
+        <div class="tile"><b data-item="title">Тексты колоды</b><span data-item="body">36 настроев и практик в женском роде</span></div>
+        <div class="tile"><b data-item="title">В своём ритме</b><span data-item="body">Возвращайтесь к текстам карт и практикам когда удобно</span></div>
       </div>
     </section>
 
     <!-- 6. ТАРИФЫ -->
     <section class="section" id="prices">
-      <h2>Доступ к колоде</h2>
+      <h2 data-copy="price.title">Доступ к колоде</h2>
       <div class="price featured">
-        <span class="price-name">Полная колода на 30 дней</span>
-        <span class="price-sum">4 990 ₽</span>
-        <p>Разовый платёж без автопродления. Все 36 карт с авторскими записями, карта дня и расклады.</p>
+        <span class="price-name" data-copy="price.name">Полная колода на месяц</span>
+        <span class="price-sum" data-copy="price.amount">4 990 ₽</span>
+        <p data-copy="price.terms">Все 36 карт с авторскими записями, карта дня и расклады.</p>
       </div>
-      <p class="section-sub">Сейчас колода открыта для бесплатного тестирования. Продажи начнутся позже.</p>
+      <p class="section-sub" data-copy="price.status">Сейчас колода открыта для бесплатного тестирования. Продажи начнутся позже.</p>
       <div class="buttons">
-        <a class="btn btn-gold" href="#demo">Открыть колоду</a>
+        <a class="btn btn-gold" href="#demo" data-copy="price.button">Открыть колоду</a>
       </div>
     </section>
 
     <!-- 7. ОБО МНЕ -->
     <section class="section" id="about">
-      <h2>Обо мне</h2>
+      <h2 data-copy="author.title">Обо мне</h2>
       <div class="about">
-        <img class="author-portrait" src="about/olga-denisova.jpg" alt="Ольга Денисова" width="2000" height="3000" loading="lazy">
+        <img class="author-portrait" src="about/olga-denisova.jpg" alt="Ольга Денисова" width="2000" height="3000" loading="lazy" data-copy="author.portrait">
         <div class="about-text">
-          <h3>Ольга Денисова</h3>
-          <p>Психолог, автор системного подхода к пониманию человека и управлению собственной жизнью (своей реальностью). Прошла путь от чужих приговоров к собственной счастливой, здоровой, изобильной жизни.</p>
+          <h3 data-copy="author.name">Ольга Денисова</h3>
+          <p data-copy="author.bio">Психолог, автор системного подхода к пониманию человека и управлению собственной жизнью (своей реальностью). Прошла путь от чужих приговоров к собственной счастливой, здоровой, изобильной жизни.</p>
         </div>
       </div>
     </section>
 
     <!-- 8. ВОПРОСЫ -->
     <section class="section" id="faq">
-      <h2>Частые вопросы</h2>
-      <details>
-        <summary>Как открыть иллюстрацию и послушать карту?</summary>
-        <p>Нажмите на рубашку карты. Под иллюстрацией и текстом нажмите «Послушать карту».</p>
+      <h2 data-copy="faq.title">Частые вопросы</h2>
+      <div data-list="faq.items"><details>
+        <summary data-item="question">Как открыть иллюстрацию и послушать карту?</summary>
+        <p data-item="answer">Нажмите на рубашку карты. Под иллюстрацией и текстом нажмите «Послушать карту».</p>
       </details>
       <details>
-        <summary>Как слушать?</summary>
-        <p>Слушайте запись в тихом месте и с комфортной громкостью. Не слушайте за рулём.</p>
+        <summary data-item="question">Как слушать?</summary>
+        <p data-item="answer">Слушайте запись в тихом месте и с комфортной громкостью. Не слушайте за рулём.</p>
       </details>
       <details>
-        <summary>Что я получу бесплатно?</summary>
-        <p>Сейчас на сайте можно читать все 36 текстов карт, открывать карту дня и делать расклады без оплаты.</p>
+        <summary data-item="question">Что я получу бесплатно?</summary>
+        <p data-item="answer">Сейчас на сайте можно читать все 36 текстов карт, открывать карту дня и делать расклады без оплаты.</p>
       </details>
       <details>
-        <summary>Можно ли уже купить доступ?</summary>
-        <p>Пока идёт бесплатное тестирование. Когда откроются продажи, доступ можно будет оплатить на сайте одним платежом на 30 дней.</p>
+        <summary data-item="question">Можно ли уже купить доступ?</summary>
+        <p data-item="answer">Пока идёт бесплатное тестирование. Перед запуском продаж здесь появятся условия оплаты и продления.</p>
       </details>
       <details>
-        <summary>Сколько карт можно тянуть в день?</summary>
-        <p>На сайте можно выбирать карты и делать расклады без лимита. Карта дня сохраняется до следующего дня в этом браузере.</p>
+        <summary data-item="question">Сколько карт можно тянуть в день?</summary>
+        <p data-item="answer">На сайте можно выбирать карты и делать расклады без лимита. Карта дня сохраняется до следующего дня в этом браузере.</p>
       </details>
       <details>
-        <summary>Это заменяет психолога или врача?</summary>
-        <p>Нет. Колода — это мягкая практика и настрой, а не лечение и не психотерапия. Если вам тяжело, обратитесь к специалисту.</p>
+        <summary data-item="question">Это заменяет психолога или врача?</summary>
+        <p data-item="answer">Нет. Колода — это мягкая практика и настрой, а не лечение и не психотерапия. Если вам тяжело, обратитесь к специалисту.</p>
       </details>
       <details>
-        <summary>Как обращаться: на «ты» к женщине или к мужчине?</summary>
-        <p>Тексты текущей колоды написаны от женского лица.</p>
+        <summary data-item="question">Как обращаться: на «ты» к женщине или к мужчине?</summary>
+        <p data-item="answer">Тексты текущей колоды написаны от женского лица.</p>
       </details>
-    </section>
+    </div></section>
 
     <!-- 9. ФИНАЛ -->
     <section class="section final">
-      <h2>Начни свой путь к себе</h2>
-      <p class="lead">36 текстов карт и расклады доступны здесь.</p>
+      <h2 data-copy="closing.title">Начни свой путь к себе</h2>
+      <p class="lead" data-copy="closing.body">36 текстов карт и расклады доступны здесь.</p>
       <div class="buttons">
-        <a class="btn btn-gold" href="#demo">Открыть колоду</a>
+        <a class="btn btn-gold" href="#demo" data-copy="closing.button">Открыть колоду</a>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <p>Колода «Путь к себе» не заменяет медицинскую или психологическую помощь. Не слушайте медитации за рулём.</p>
+    <p data-copy="closing.footer">Колода «Путь к себе» не заменяет медицинскую или психологическую помощь. Не слушайте медитации за рулём.</p>
     <p>© <span id="year">2026</span> Путь к себе</p>
   </footer>
 
-  <script src="cards-data.js?v=20261123-3"></script>
-  <script src="script.js?v=pair-clarity-1"></script>
+  <script src="page-content.js?v=1"></script>
+  <script src="script.js?v=editable-deck-1"></script>
 </body>
 </html>

@@ -1,5 +1,8 @@
 import cards from '../cards-data.js';
 
+export { TrialAccess } from './trial.mjs';
+import { trialReply } from './trial.mjs';
+
 const site = 'https://lelishna5857-sudo.github.io/put-k-sebe/';
 const actions = ['Выбрать карту', 'Карта дня', 'Расклад на 3 карты'];
 const positions = ['Что меня держит', 'Что важно понять', 'На что опереться'];
@@ -61,23 +64,28 @@ export default {
   }
 };
 
+async function botReply(env, message, peer, id) {
+  if (env.BOT_MODE === 'trial') return trialReply(env, peer, message);
+  return { text: await reply(message, peer, id), actions };
+}
+
 async function sendTelegram(env, message, updateId) {
-  const text = await reply(message.text, 'tg:'+message.chat.id, updateId);
+  const answer = await botReply(env, message.text, 'tg:'+message.chat.id, updateId);
   const response = await fetch('https://api.telegram.org/bot'+env.TG_TOKEN+'/sendMessage', {
     method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({chat_id:message.chat.id, text, link_preview_options:{is_disabled:true},
-      reply_markup:{resize_keyboard:true, keyboard:actions.map(label=>[{text:label}])}})
+    body:JSON.stringify({chat_id:message.chat.id, text:answer.text, link_preview_options:{is_disabled:true},
+      reply_markup:answer.actions.length ? {resize_keyboard:true, keyboard:answer.actions.map(label=>[{text:label}])} : {remove_keyboard:true}})
   });
   return response.ok && (await response.json()).ok ? ok() : unavailable();
 }
 
 async function sendVk(env, message) {
   const id = message.conversation_message_id || message.id;
-  const text = await reply(message.text, 'vk:'+message.peer_id, id);
-  const keyboard = {one_time:false, buttons:actions.map(label=>[{action:{type:'text',label},color:'secondary'}])};
+  const answer = await botReply(env, message.text || '', 'vk:'+message.peer_id, id);
+  const keyboard = {one_time:false, buttons:answer.actions.map(label=>[{action:{type:'text',label},color:'secondary'}])};
   const response = await fetch('https://api.vk.com/method/messages.send', {
     method:'POST', body:new URLSearchParams({v:'5.199', access_token:env.VK_TOKEN,
-      peer_id:String(message.peer_id), random_id:String(id), message:text, keyboard:JSON.stringify(keyboard)})
+      peer_id:String(message.peer_id), random_id:String(id), message:answer.text, keyboard:JSON.stringify(keyboard)})
   });
   return response.ok && (await response.json()).response ? ok() : unavailable();
 }

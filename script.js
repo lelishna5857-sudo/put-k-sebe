@@ -1,9 +1,6 @@
 const CONFIG = { vk: '', tg: '', vkchannel: '', checkout: '' };
 const groups = ['Освобождение от чувств','Освобождение от сценариев','Ясность: своё и чужое','Истинные желания и смысл','Уверенность и вера','Движение и действие'];
-const CARDS = CARDS_DATA.map(([title,situation,mood,practice], index) => ({
-  id:index+1,title,situation,mood,practice,
-  block:`Блок ${Math.floor(index/6)+1} · ${groups[Math.floor(index/6)]}`
-}));
+let CARDS = [];
 const byId = id => CARDS.find(card => card.id === Number(id));
 // Заполняется по номеру карты после сверки авторских файлов.
 // Номера исходных MP3 могут отличаться от номера карты. Записи сверены по словам настроя.
@@ -161,10 +158,38 @@ document.querySelectorAll('[data-link]').forEach(link=>{
   else{link.removeAttribute('href');link.removeAttribute('target');link.setAttribute('aria-disabled','true');link.title='Ссылка скоро появится';}
 });
 
-const linkedCard = byId(new URLSearchParams(location.search).get('card'));
-if (linkedCard) {
-  deal([linkedCard], [linkedCard.title]);
-  reading.scrollIntoView({ block: 'start' });
-} else {
-  single();
+async function openDeck() {
+  const controls = document.querySelectorAll('.reading-actions button');
+  controls.forEach(button => { button.disabled = true; });
+  try {
+    const response = await fetch('content/cards.json', { cache: 'no-cache' });
+    if (!response.ok) throw new Error('cards');
+    const entries = await response.json();
+    CARDS = Object.keys(cardMedia).map(key => {
+      const id = Number(key);
+      const entry = entries['card' + key.padStart(2, '0')];
+      if (!entry || !['title', 'situation', 'mood', 'practice'].every(field => typeof entry[field] === 'string')) {
+        throw new Error('card ' + key);
+      }
+      const group = Math.floor((id - 1) / 6);
+      return { ...entry, id, block: 'Блок ' + (group + 1) + ' · ' + groups[group] };
+    });
+  } catch {
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn btn-line';
+    retry.textContent = 'Загрузить колоду ещё раз';
+    retry.onclick = openDeck;
+    reading.replaceChildren(retry);
+    return;
+  }
+  controls.forEach(button => { button.disabled = false; });
+  const linkedCard = byId(new URLSearchParams(location.search).get('card'));
+  if (linkedCard) {
+    deal([linkedCard], [linkedCard.title]);
+    reading.scrollIntoView({ block: 'start' });
+  } else {
+    single();
+  }
 }
+openDeck();

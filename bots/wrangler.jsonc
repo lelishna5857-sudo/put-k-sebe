@@ -1,5 +1,25 @@
 {
   "name": "put-k-sebe-bots",
   "main": "worker.mjs",
-  "compatibility_date": "2025-05-01"
+  "compatibility_date": "2025-05-01",
+  "vars": {
+    "BOT_MODE": "trial",
+    "SITE_URL": "https://lelishna5857-sudo.github.io/put-k-sebe/"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "TRIALS",
+        "class_name": "TrialAccess"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-trials",
+      "new_sqlite_classes": [
+        "TrialAccess"
+      ]
+    }
+  ]
 }
