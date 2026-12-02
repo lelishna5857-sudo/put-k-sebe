@@ -3,28 +3,20 @@
 Один Cloudflare Worker обслуживает два независимых адреса. Для каждой платформы можно выполнить подключение отдельно. В конфигурации включена бесплатная неделя. Она начинается по кнопке. Бот показывает три карты — «Цель», «Опора» и «Первый шаг» — с текстом, иллюстрацией и MP3. Дата окончания хранится в Durable Object отдельно для каждого аккаунта платформы. Повторный запуск срок не продлевает. После семи дней бот прекращает выдачу. Уже открытые ссылки на медиа общедоступны.
 
 
-## Размещение
+## Telegram с телефона
 
-Из папки bots выполните `npx wrangler@4 login` и `npx wrangler@4 deploy` в своём аккаунте Cloudflare. При переносе сайта укажите его новый адрес в SITE_URL в wrangler.jsonc до публикации Worker. Сохраните выданный HTTPS-адрес Worker. Значения секретов вводятся по запросу команды `npx wrangler@4 secret put ИМЯ` в этой же папке. Для Telegram и VK используйте разные секреты. Токены хранятся в Worker.
+1. Откройте [BotFather](https://t.me/BotFather). Если бот уже создан, выберите его в `/mybots` → **API Token**. Для нового отправьте `/newbot`, задайте название «Путь к себе · Ольга Денисова» и свободное имя латиницей с окончанием `bot`. Скопируйте выданный токен.
+2. Войдите в [Cloudflare Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages). Откройте **Create application → Worker → Import a repository** (в некоторых версиях **Connect GitHub**). Дайте доступ к `lelishna5857-sudo/put-k-sebe` и выберите этот репозиторий. Если Cloudflare попросит выбрать поддомен workers.dev, подтвердите свободное имя.
+3. В форме развертывания укажите имя Worker `put-k-sebe-bots`, рабочую ветку `main`, **Root directory** `bots` и **Deploy command** `node connect-telegram.mjs`. Поле **Build command** оставьте пустым. Для доступа к аккаунту оставьте автоматически создаваемый Cloudflare токен сборки.
+4. В **Build variables and secrets** основной ветки добавьте **Secret** с именем `TG_TOKEN` и вставьте токен BotFather в значение. Если поле появляется только после создания Worker, откройте **Settings → Build → Build variables and secrets**, сохраните секрет и повторите сборку через **Builds → Retry build**. Храните токен в секретах Cloudflare.
+5. Нажмите **Deploy**. Сценарий проверит токен, разместит Worker, загрузит его секреты, зарегистрирует адрес в Telegram и проверит регистрацию. В журнале успешной сборки будет публичная ссылка на бота.
+6. По ссылке нажмите **Старт → Начать бесплатную неделю → Опора**. Проверьте текст, откройте иллюстрацию и MP3. Чтобы показать демобота на сайте, вставьте его публичную ссылку в редакторе блоков, в поле «Ссылка на демобота» первого экрана.
 
-## Telegram
+Если меняется адрес сайта с медиа, обновите `SITE_URL` в `wrangler.jsonc`. Рабочий webhook и команды настройки обслуживают только этого бота.
 
-1. Создайте бота через @BotFather и запишите его токен в секрет TG_TOKEN.
-2. Создайте случайную строку (например, `openssl rand -hex 32`) и сохраните в TG_SECRET.
-3. Зарегистрируйте webhook через Bot API. Пример для Bash из доверенного терминала (токен и секрет вводятся скрыто):
+## Размещение для VK
 
-```bash
-read -rp 'HTTPS-адрес Worker: ' worker_url
-read -rsp 'Токен Telegram: ' tg_token; echo
-read -rsp 'Секрет webhook: ' tg_secret; echo
-curl -sS -X POST "https://api.telegram.org/bot${tg_token}/setWebhook" \
-  --data-urlencode "url=${worker_url%/}/telegram" \
-  --data-urlencode "secret_token=${tg_secret}" \
-  --data-urlencode 'allowed_updates=["message"]'
-unset tg_token tg_secret
-```
-
-4. Проверьте ответ `ok: true`, откройте бота и отправьте /start. Добавьте публичную ссылку в редакторе блоков, в поле «Ссылка на демобота» первого экрана.
+Для отдельного подключения VK из папки `bots` выполните `npx wrangler@4 login` и `npx wrangler@4 deploy` в своём аккаунте Cloudflare. Сохраните выданный HTTPS-адрес Worker. Значения секретов вводятся по запросу команды `npx wrangler@4 secret put ИМЯ` в той же папке.
 
 ## VK
 
