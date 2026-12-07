@@ -1,3 +1,4 @@
+import { trialKeyboard } from './telegram-card.mjs';
 import cards from '../cards-data.js';
 
 export { TrialAccess } from './trial.mjs';
@@ -40,7 +41,7 @@ export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (!['/telegram','/vk'].includes(path)) return new Response('Not found', {status:404});
-    if (request.method !== 'POST') return new Response('Method not allowed', {status:405});
+    if (request.method !== 'POST') return new Response('Method not allowed', {status:405, headers:{Allow:'POST'}});
     if (path === '/telegram') {
       if (!env.TG_SECRET || !env.TG_TOKEN) return unavailable();
       if (request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.TG_SECRET) return forbidden();
@@ -49,6 +50,17 @@ export default {
     try { data = await request.json(); } catch { return new Response('Invalid JSON', {status:400}); }
     if (!data || typeof data !== 'object') return new Response('Invalid event', {status:400});
     if (path === '/telegram') {
+      const callback = data.callback_query;
+      if (callback) {
+        const chat = callback.message?.chat;
+        if (env.BOT_MODE !== 'trial' || chat?.type !== 'private' || chat.id !== callback.from?.id ||
+            !callback.data?.startsWith('trial:')) return ok();
+        await fetch('https://api.telegram.org/bot'+env.TG_TOKEN+'/answerCallbackQuery', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({callback_query_id:callback.id})
+        });
+        return sendTelegram(env, {chat, text:callback.data.slice(6)}, data.update_id);
+      }
       const m = data.message;
       if (m?.chat?.type !== 'private' || !m.text || m.from?.is_bot) return ok();
       return sendTelegram(env, m, data.update_id);
@@ -71,10 +83,23 @@ async function botReply(env, message, peer, id) {
 
 async function sendTelegram(env, message, updateId) {
   const answer = await botReply(env, message.text, 'tg:'+message.chat.id, updateId);
+  if (answer.media) {
+    const trial = env.TRIALS.get(env.TRIALS.idFromName('tg:' + message.chat.id));
+    return trial.fetch('https://trial.internal/telegram-card', {
+      method: 'POST',
+      body: JSON.stringify({ chatId: message.chat.id, updateId, card: {
+        ...answer.media, text: answer.text, actions: answer.actions
+      } })
+    });
+  }
+  let markup = {remove_keyboard:true};
+  if (answer.actions.length) markup = env.BOT_MODE === 'trial'
+    ? trialKeyboard(answer.actions)
+    : {resize_keyboard:true, keyboard:answer.actions.map(label=>[{text:label}])};
   const response = await fetch('https://api.telegram.org/bot'+env.TG_TOKEN+'/sendMessage', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body:JSON.stringify({chat_id:message.chat.id, text:answer.text, link_preview_options:{is_disabled:true},
-      reply_markup:answer.actions.length ? {resize_keyboard:true, keyboard:answer.actions.map(label=>[{text:label}])} : {remove_keyboard:true}})
+      reply_markup:markup})
   });
   return response.ok && (await response.json()).ok ? ok() : unavailable();
 }
@@ -82,10 +107,13 @@ async function sendTelegram(env, message, updateId) {
 async function sendVk(env, message) {
   const id = message.conversation_message_id || message.id;
   const answer = await botReply(env, message.text || '', 'vk:'+message.peer_id, id);
+  const text = answer.media
+    ? [answer.text, 'Иллюстрация · ' + answer.media.photo, 'Послушать карту · ' + answer.media.audio].join('\n\n')
+    : answer.text;
   const keyboard = {one_time:false, buttons:answer.actions.map(label=>[{action:{type:'text',label},color:'secondary'}])};
   const response = await fetch('https://api.vk.com/method/messages.send', {
     method:'POST', body:new URLSearchParams({v:'5.199', access_token:env.VK_TOKEN,
-      peer_id:String(message.peer_id), random_id:String(id), message:answer.text, keyboard:JSON.stringify(keyboard)})
+      peer_id:String(message.peer_id), random_id:String(id), message:text, keyboard:JSON.stringify(keyboard)})
   });
   return response.ok && (await response.json()).response ? ok() : unavailable();
 }

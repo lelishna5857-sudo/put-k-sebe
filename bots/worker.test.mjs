@@ -34,7 +34,7 @@ test('webhooks verify platform secrets and respond through the matching bot API'
   assert.equal(calls[1].body.get('message').match(/\?card=/g).length,3);
 });
 
-test('trial starts once, only offers three samples and expires after seven days', async t => {
+test('trial starts once, only offers six hidden samples and expires after 72 hours', async t => {
   const { TrialAccess, trialReply } = await import('./trial.mjs');
   const records = new Map();
   const state = { storage: { transaction: fn => fn({ get: key => records.get(key), put: (k,v) => records.set(k,v) }) } };
@@ -46,12 +46,15 @@ test('trial starts once, only offers three samples and expires after seven days'
   const welcome = await ask('/start');
   assert.equal(records.size,0);
   const options = (await ask(welcome.actions[0])).actions;
-  assert.equal(options.length,3);
+  assert.deepEqual(options,Array.from({length:6},(_,i)=>'Карта '+(i+1)));
   assert.deepEqual((await ask('/spread')).actions,options);
-  for (const title of options) assert.match((await ask(title)).text,/Послушать карту · https:/);
-  now += 6 * 86400000;
+  for (const title of options) assert.match((await ask(title)).media.audio,/^https:.*\.mp3$/);
+  now += 3 * 86400000 - 1;
   await ask(welcome.actions[0]);
-  now += 86400000;
+  now += 1;
   assert.deepEqual((await ask(options[0])).actions,[]);
   assert.deepEqual((await ask(welcome.actions[0])).actions,[]);
+  records.set('expires', now + 4 * 86400000);
+  assert.deepEqual((await ask('/start')).actions,options);
+  assert.equal(records.get('expires'),now + 4 * 86400000);
 });

@@ -12,7 +12,7 @@ test('initial setup and repeat deploy register the verified Worker and preserve 
     if (method === 'getWebhookInfo') return { url: registered };
     assert.equal(method, 'setWebhook');
     assert.equal(ready, true);
-    assert.deepEqual(data, { url, secret_token: expectedSecret, allowed_updates: ['message'] });
+    assert.deepEqual(data, { url, secret_token: expectedSecret, allowed_updates: ['message', 'callback_query'] });
     registered = url;
     return true;
   };

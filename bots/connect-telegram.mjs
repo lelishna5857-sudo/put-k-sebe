@@ -65,7 +65,7 @@ export async function connect(token, client = botApi, publish = deploy, request 
     if (i < 9) await new Promise(resolve => setTimeout(resolve, 2000));
   }
   if (!ready) throw new Error('Telegram-обработчик пока недоступен. Проверьте адрес workers.dev и повторите Deploy.');
-  await client(token, 'setWebhook', { url, secret_token: secret, allowed_updates: ['message'] });
+  await client(token, 'setWebhook', { url, secret_token: secret, allowed_updates: ['message', 'callback_query'] });
   const after = await client(token, 'getWebhookInfo');
   if (after.url !== url) throw new Error('Telegram пока не подтвердил адрес обработчика. Повторите Deploy.');
   return 'https://t.me/' + me.username;
