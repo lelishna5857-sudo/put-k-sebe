@@ -21,14 +21,14 @@ function textMessages(text) {
   return messages;
 }
 
-function cardMessages({ title, text, photo, audio, actions }) {
+function cardMessages({ title, text, photo, audio, actions, note }) {
   const fits = text.length <= 1024;
   return [
     { method: 'sendPhoto', media: { field: 'photo', url: photo, filename: 'card.jpg' },
       fields: { caption: fits ? text : title.slice(0, 1024) } },
     ...(fits ? [] : textMessages(text)),
     { method: 'sendAudio', media: { field: 'audio', url: audio, filename: 'card.mp3' },
-      fields: { title, performer: 'Ольга Денисова', caption: 'Нажмите ▶, чтобы послушать карту «' + title + '».',
+      fields: { title, performer: 'Ольга Денисова', caption: ['Нажмите ▶, чтобы послушать карту «' + title + '».', note].filter(Boolean).join('\n\n'),
         reply_markup: JSON.stringify(trialKeyboard(actions)) } }
   ];
 }

@@ -37,7 +37,7 @@ test('webhooks verify platform secrets and respond through the matching bot API'
 test('trial starts once, only offers six hidden samples and expires after 72 hours', async t => {
   const { TrialAccess, trialReply } = await import('./trial.mjs');
   const records = new Map();
-  const state = { storage: { transaction: fn => fn({ get: key => records.get(key), put: (k,v) => records.set(k,v) }) } };
+  const state = { storage: { transaction: fn => fn({ get: key => records.get(key), put: (k,v) => records.set(k,v), delete: k => records.delete(k) }) } };
   const actor = new TrialAccess(state);
   const env = {TRIALS:{idFromName: key => key, get: () => ({ fetch: (url, opts) => actor.fetch(new Request(url,opts)) })}};
   let now = Date.UTC(2026,0,1);
@@ -45,16 +45,26 @@ test('trial starts once, only offers six hidden samples and expires after 72 hou
   const ask = text => trialReply(env, 'tg:17', text);
   const welcome = await ask('/start');
   assert.equal(records.size,0);
-  const options = (await ask(welcome.actions[0])).actions;
+  assert.deepEqual((await ask(welcome.actions[0])).actions,['Цель']);
+  assert.deepEqual((await ask('Карта 1')).actions,['Цель']);
+  const options = (await ask('Цель')).actions;
   assert.deepEqual(options,Array.from({length:6},(_,i)=>'Карта '+(i+1)));
-  assert.deepEqual((await ask('/spread')).actions,options);
-  for (const title of options) assert.match((await ask(title)).media.audio,/^https:.*\.mp3$/);
-  now += 3 * 86400000 - 1;
-  await ask(welcome.actions[0]);
+  const first = await ask(options[0]);
+  assert.match(first.media.audio,/^https:.*\.mp3$/);
+  for (const cmd of [options[1], '/start', 'Цель', welcome.actions[0]]) {
+    assert.deepEqual((await ask(cmd)).actions,['Моя открытая карта']);
+  }
+  now += 86400000 - 1;
+  assert.equal((await ask(options[1])).media,undefined);
+  assert.deepEqual((await ask('Моя открытая карта')).media,first.media);
+  now += 1;
+  assert.deepEqual((await ask('Цель')).actions,options.slice(1));
+  assert.notEqual((await ask(options[1])).media.audio,first.media.audio);
+  now += 2 * 86400000 - 1;
   now += 1;
   assert.deepEqual((await ask(options[0])).actions,[]);
   assert.deepEqual((await ask(welcome.actions[0])).actions,[]);
   records.set('expires', now + 4 * 86400000);
-  assert.deepEqual((await ask('/start')).actions,options);
+  assert.deepEqual((await ask('/start')).actions,['Цель']);
   assert.equal(records.get('expires'),now + 4 * 86400000);
 });

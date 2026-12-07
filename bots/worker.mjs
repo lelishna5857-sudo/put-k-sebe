@@ -108,7 +108,7 @@ async function sendVk(env, message) {
   const id = message.conversation_message_id || message.id;
   const answer = await botReply(env, message.text || '', 'vk:'+message.peer_id, id);
   const text = answer.media
-    ? [answer.text, 'Иллюстрация · ' + answer.media.photo, 'Послушать карту · ' + answer.media.audio].join('\n\n')
+    ? [answer.text, 'Иллюстрация · ' + answer.media.photo, 'Послушать карту · ' + answer.media.audio, answer.media.note].join('\n\n')
     : answer.text;
   const keyboard = {one_time:false, buttons:answer.actions.map(label=>[{action:{type:'text',label},color:'secondary'}])};
   const response = await fetch('https://api.vk.com/method/messages.send', {

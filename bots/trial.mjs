@@ -1,7 +1,10 @@
 import { deliverTelegramCard } from './telegram-card.mjs';
 import cards from '../cards-data.js';
 
-const trialDuration = 3 * 24 * 60 * 60 * 1000;
+const day = 24 * 60 * 60 * 1000;
+const trialDuration = 3 * day;
+const group = 'Цель';
+const replay = 'Моя открытая карта';
 const start = 'Попробовать на 3 дня';
 const samples = [
   { id: 19, image: 'images/19_Право_хотеть.jpg', audio: 'audio/19.mp3' },
@@ -21,6 +24,58 @@ async function deal(peer) {
     .sort((a, b) => a.rank - b.rank).map(entry => entry.sample);
 }
 
+const displayTime = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: 'Asia/Yekaterinburg', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'
+});
+
+function nextDrawNote(next, expires) {
+  if (next >= expires) return 'Эту запись можно слушать повторно до окончания пробного доступа.';
+  const time = displayTime.format(Math.ceil(next / 60000) * 60000);
+  return 'Следующую карту можно вытянуть через 24 часа после выбора, с ' + time + ' по Екатеринбургу.';
+}
+
+// Read eligibility and reserve a card in the same transaction, even for simultaneous taps.
+async function choose(txn, input) {
+  const cmd = input.trim().toLowerCase();
+  const now = Date.now();
+  let expires = await txn.get('expires');
+  if (expires === undefined && cmd === start.toLowerCase()) {
+    expires = now + trialDuration;
+    await txn.put('expires', expires);
+  }
+  if (expires === undefined) return {
+    text: 'Три дня с колодой «Путь к себе». Каждые 24 часа можно открыть одну карту с практикой и авторской записью. Проба начнётся по кнопке.',
+    actions: [start]
+  };
+  if (now >= expires) return { text: 'Ваш пробный доступ завершился. Спасибо, что познакомились с колодой!', actions: [] };
+
+  const last = await txn.get('draw');
+  const index = choices.findIndex(label => label.toLowerCase() === cmd);
+  const ready = !last || now >= last.at + day;
+  if (last && (cmd === replay.toLowerCase() || index === last.slot)) {
+    return { slot: last.slot, note: ready ? 'Чтобы выбрать следующую карту, нажмите «Цель».' : nextDrawNote(last.at + day, expires) };
+  }
+  if (!ready) return {
+    text: 'Ваша карта уже открыта. ' + nextDrawNote(last.at + day, expires), actions: [replay]
+  };
+
+  const used = last?.used.length === choices.length ? [] : (last?.used || []);
+  const available = choices.filter((_, slot) => !used.includes(slot));
+  const menu = { text: 'Блок «Истинные желания и смысл». Подумайте о своей цели и нажмите на одну закрытую карту.',
+    actions: available };
+  if (cmd === group.toLowerCase()) {
+    await txn.put('groupOpened', true);
+    return menu;
+  }
+  if (index >= 0 && await txn.get('groupOpened')) {
+    if (used.includes(index)) return menu;
+    await txn.put('draw', { at: now, slot: index, used: [...used, index] });
+    await txn.delete('groupOpened');
+    return { slot: index, note: nextDrawNote(now + day, expires) };
+  }
+  return { text: 'Выберите тему, чтобы открыть карты её блока.', actions: [group] };
+}
+
 // One durable record per platform account. Retries and repeated starts share the same expiry.
 export class TrialAccess {
   constructor(state, env) {
@@ -36,39 +91,21 @@ export class TrialAccess {
       this.delivery = send.catch(() => {});
       return send;
     }
-    const begin = request.method === 'POST';
-    const expires = await this.storage.transaction(async txn => {
-      const current = await txn.get('expires');
-      if (current !== undefined || !begin) return current ?? null;
-      const end = Date.now() + trialDuration;
-      await txn.put('expires', end);
-      return end;
-    });
-    return Response.json({ expires });
+    const input = await request.text();
+    return Response.json(await this.storage.transaction(txn => choose(txn, input)));
   }
 }
 
 export async function trialReply(env, peer, input) {
-  const cmd = input.trim().toLowerCase();
-  const begin = cmd === start.toLowerCase();
   const trial = env.TRIALS.get(env.TRIALS.idFromName(peer));
-  const result = await trial.fetch('https://trial.internal/', { method: begin ? 'POST' : 'GET' });
+  const result = await trial.fetch('https://trial.internal/', { method: 'POST', body: input });
   if (!result.ok) throw new Error('Trial storage unavailable');
-  const { expires } = await result.json();
-  if (expires === null) return {
-    text: 'Перед вами шесть карт блока «Истинные желания и смысл» с практиками и голосом Ольги. Бесплатный доступ на три дня начнётся по кнопке. Банковская карта для знакомства не нужна.',
-    actions: [start]
-  };
-  if (Date.now() >= expires) return { text: 'Ваш пробный доступ завершился. Спасибо, что познакомились с колодой!', actions: [] };
-  const index = choices.findIndex(title => title.toLowerCase() === cmd);
-  if (index === -1) return {
-    text: 'Подумайте о своём желании и выберите одну из шести закрытых карт. Нажмите на номер, чтобы увидеть карту и послушать настрой.',
-    actions: choices
-  };
-  const sample = (await deal(peer))[index];
+  const selection = await result.json();
+  if (selection.slot === undefined) return selection;
+  const sample = (await deal(peer))[selection.slot];
   const [title, situation, mood, practice] = cards[sample.id - 1];
   const base = (env.SITE_URL || 'https://lelishna5857-sudo.github.io/put-k-sebe/').replace(/\/?$/, '/');
   const link = path => new URL(path, base).href;
-  return { text: [title, situation, mood, practice].join('\n\n'), actions: choices,
-    media: { title, photo: link(sample.image), audio: link(sample.audio) } };
+  return { text: [title, situation, mood, practice].join('\n\n'), actions: [replay, group],
+    media: { title, note: selection.note, photo: link(sample.image), audio: link(sample.audio) } };
 }

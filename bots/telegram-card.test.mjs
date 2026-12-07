@@ -8,6 +8,7 @@ test('inline card selections attach the matching original photo and MP3, and ret
   const values = new Map([['expires', Date.now() + 86400000]]);
   const storage = {
     get: key => structuredClone(values.get(key)),
+    delete: key => values.delete(key),
     put: (key, value) => values.set(key, structuredClone(value)),
     transaction: fn => fn(storage)
   };
@@ -42,6 +43,8 @@ test('inline card selections attach the matching original photo and MP3, and ret
   };
   const seen = new Set();
   for (let i = 1; i <= 6; i++) {
+    values.delete('draw');
+    values.set('groupOpened', true);
     const choice = 'Карта '+i;
     sent.length = 0;
     rejectAudio = true;
@@ -54,7 +57,7 @@ test('inline card selections attach the matching original photo and MP3, and ret
     const title = track.title;
     const [image,audio] = files[title];
     seen.add(title);
-    assert.equal(JSON.parse(track.reply_markup).inline_keyboard.flat().length,6);
+    assert.deepEqual(JSON.parse(track.reply_markup).inline_keyboard.flat().map(b=>b.text),['Моя открытая карта','Цель']);
     assert.ok(photo.caption.startsWith(title));assert.doesNotMatch(photo.caption,/https?:/);
     assert.match(track.caption,/▶/);assert.equal(track.title,title);assert.equal(track.performer,'Ольга Денисова');
     assert.deepEqual(Buffer.from(await photo.photo.arrayBuffer()),await readFile(new URL('../images/'+image,import.meta.url)));
