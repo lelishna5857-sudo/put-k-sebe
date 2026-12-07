@@ -31,7 +31,7 @@ const displayTime = new Intl.DateTimeFormat('ru-RU', {
 function nextDrawNote(next, expires) {
   if (next >= expires) return 'Эту запись можно слушать повторно до окончания пробного доступа.';
   const time = displayTime.format(Math.ceil(next / 60000) * 60000);
-  return 'Следующую карту можно вытянуть через 24 часа после выбора, с ' + time + ' по Екатеринбургу.';
+  return 'Следующую карту можно вытянуть через 24 часа после выбора, с ' + time + ' по Екатеринбургу. Тогда отправьте /start.';
 }
 
 // Read eligibility and reserve a card in the same transaction, even for simultaneous taps.
@@ -53,7 +53,7 @@ async function choose(txn, input) {
   const index = choices.findIndex(label => label.toLowerCase() === cmd);
   const ready = !last || now >= last.at + day;
   if (last && (cmd === replay.toLowerCase() || index === last.slot)) {
-    return { slot: last.slot, note: ready ? 'Чтобы выбрать следующую карту, нажмите «Цель».' : nextDrawNote(last.at + day, expires) };
+    return { slot: last.slot, note: ready ? 'Чтобы выбрать следующую карту, отправьте /start.' : nextDrawNote(last.at + day, expires) };
   }
   if (!ready) return {
     text: 'Ваша карта уже открыта. ' + nextDrawNote(last.at + day, expires), actions: [replay]

@@ -17,9 +17,15 @@ test('inline card selections attach the matching original photo and MP3, and ret
   env.TRIALS = { idFromName: id => id, get: () => ({ fetch: (url, opts) => actor.fetch(new Request(url,opts)) }) };
 
   const sent = [];
+  const edits = [];
   let rejectAudio = false;
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
     if (url.endsWith('/answerCallbackQuery')) return Response.json({ok:true});
+    if (url.endsWith('/editMessageReplyMarkup')) {
+      edits.push(JSON.parse(opts.body));
+      // Telegram rejects a repeated edit once the buttons are gone.
+      return edits.length % 3 === 1 ? Response.json({ok:true}) : Response.json({ok:false},{status:400});
+    }
     if (new URL(url).hostname !== 'api.telegram.org') {
       const file = decodeURIComponent(new URL(url).pathname.split('/put-k-sebe/')[1]);
       return new Response(await readFile(new URL('../' + file, import.meta.url)), {
@@ -31,9 +37,9 @@ test('inline card selections attach the matching original photo and MP3, and ret
     sent.push({ method, payload: Object.fromEntries(opts.body) });
     return Response.json({ok:true});
   });
-  const select = (text, id) => worker.fetch(new Request('https://worker.local/telegram', {
+  const select = (text, id, menu) => worker.fetch(new Request('https://worker.local/telegram', {
     method:'POST', headers:{'X-Telegram-Bot-Api-Secret-Token':'secret'},
-    body:JSON.stringify({update_id:id,callback_query:{id:'query-'+id,data:'trial:'+text,from:{id:10},message:{chat:{type:'private',id:10}}}})
+    body:JSON.stringify({update_id:id,callback_query:{id:'query-'+id,data:'trial:'+text,from:{id:10},message:{message_id:menu,chat:{type:'private',id:10}}}})
   }),env);
   let id = 100;
   const files = {
@@ -48,16 +54,19 @@ test('inline card selections attach the matching original photo and MP3, and ret
     const choice = 'Карта '+i;
     sent.length = 0;
     rejectAudio = true;
-    assert.equal((await select(choice, id)).status,503);
+    assert.equal((await select(choice, id, i)).status,503);
     rejectAudio = false;
-    assert.equal((await select(choice, id)).status,200);
-    assert.equal((await select(choice, id++)).status,200);
+    assert.equal((await select(choice, id, i)).status,200);
+    assert.equal((await select(choice, id++, i)).status,200);
+    assert.equal((await select(choice, id++, i)).status,200);
     assert.deepEqual(sent.map(s=>s.method),['sendPhoto','sendAudio']);
     const [photo, track] = sent.map(s=>s.payload);
     const title = track.title;
     const [image,audio] = files[title];
     seen.add(title);
-    assert.deepEqual(JSON.parse(track.reply_markup).inline_keyboard.flat().map(b=>b.text),['Моя открытая карта','Цель']);
+    assert.deepEqual(edits.at(-1),{chat_id:10,message_id:i,reply_markup:{inline_keyboard:[]}});
+    assert.equal(photo.reply_markup,undefined);
+    assert.deepEqual(JSON.parse(track.reply_markup),{remove_keyboard:true});
     assert.ok(photo.caption.startsWith(title));assert.doesNotMatch(photo.caption,/https?:/);
     assert.match(track.caption,/▶/);assert.equal(track.title,title);assert.equal(track.performer,'Ольга Денисова');
     assert.deepEqual(Buffer.from(await photo.photo.arrayBuffer()),await readFile(new URL('../images/'+image,import.meta.url)));

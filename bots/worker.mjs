@@ -59,7 +59,17 @@ export default {
           method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify({callback_query_id:callback.id})
         });
-        return sendTelegram(env, {chat, text:callback.data.slice(6)}, data.update_id);
+        // A consumed inline menu stays on its original message until explicitly cleared.
+        const cleared = await fetch('https://api.telegram.org/bot'+env.TG_TOKEN+'/editMessageReplyMarkup', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({chat_id:chat.id, message_id:callback.message.message_id, reply_markup:{inline_keyboard:[]}})
+        });
+        // An old, deleted or already edited message must not block opening the card.
+        if (!cleared.ok && cleared.status !== 400 && cleared.status !== 403) return unavailable();
+        const text = callback.data.slice(6);
+        // Two taps on one face-down card menu must not deliver the same photo twice.
+        const deliveryId = /^Карта [1-6]$/.test(text) ? 'menu:' + callback.message.message_id : data.update_id;
+        return sendTelegram(env, {chat, text}, deliveryId);
       }
       const m = data.message;
       if (m?.chat?.type !== 'private' || !m.text || m.from?.is_bot) return ok();
@@ -88,7 +98,7 @@ async function sendTelegram(env, message, updateId) {
     return trial.fetch('https://trial.internal/telegram-card', {
       method: 'POST',
       body: JSON.stringify({ chatId: message.chat.id, updateId, card: {
-        ...answer.media, text: answer.text, actions: answer.actions
+        ...answer.media, text: answer.text
       } })
     });
   }
