@@ -1,3 +1,4 @@
+import { sendVkAnswer } from './vk-card.mjs';
 import { trialKeyboard } from './telegram-card.mjs';
 import cards from '../cards-data.js';
 
@@ -116,14 +117,14 @@ async function sendTelegram(env, message, updateId) {
 
 async function sendVk(env, message) {
   const id = message.conversation_message_id || message.id;
+  // Conversation message IDs are scoped to a peer. VK send IDs are scoped to the sender.
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(message.peer_id + ':' + id));
+  const sendId = (new DataView(digest).getUint32(0) & 0x7fffffff) || 1;
   const answer = await botReply(env, message.text || '', 'vk:'+message.peer_id, id);
-  const text = answer.media
-    ? [answer.text, 'Иллюстрация · ' + answer.media.photo, 'Послушать карту · ' + answer.media.audio, answer.media.note].join('\n\n')
-    : answer.text;
-  const keyboard = {one_time:false, buttons:answer.actions.map(label=>[{action:{type:'text',label},color:'secondary'}])};
-  const response = await fetch('https://api.vk.com/method/messages.send', {
-    method:'POST', body:new URLSearchParams({v:'5.199', access_token:env.VK_TOKEN,
-      peer_id:String(message.peer_id), random_id:String(id), message:text, keyboard:JSON.stringify(keyboard)})
-  });
-  return response.ok && (await response.json()).response ? ok() : unavailable();
+  try {
+    await sendVkAnswer(env.VK_TOKEN, message.peer_id, sendId, answer);
+    return ok();
+  } catch {
+    return unavailable();
+  }
 }

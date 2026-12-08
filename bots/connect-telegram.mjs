@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { prepareVk, connectVk } from './connect-vk.mjs';
+
 const directory = fileURLToPath(new URL('.', import.meta.url));
 
 async function botApi(token, method, params = {}) {
@@ -71,8 +73,20 @@ export async function connect(token, client = botApi, publish = deploy, request 
   return 'https://t.me/' + me.username;
 }
 
+async function connectConfiguredBots() {
+  const vk = await prepareVk(process.env.VK_TOKEN, process.env.VK_GROUP_ID);
+  let workerUrl;
+  const telegram = await connect(process.env.TG_TOKEN, botApi, secrets => {
+    workerUrl = deploy({ ...secrets, ...vk });
+    return workerUrl;
+  });
+  console.log('Telegram подключён. Откройте ' + telegram + ' и нажмите «Старт».');
+  if (vk) {
+    const link = await connectVk(vk, new URL('/vk', workerUrl).href);
+    console.log('ВКонтакте подключён. Откройте ' + link + ' и нажмите «Начать».');
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  connect(process.env.TG_TOKEN)
-    .then(link => console.log('Telegram подключён. Откройте ' + link + ' и нажмите «Старт».'))
-    .catch(error => { console.error(error.message); process.exitCode = 1; });
+  connectConfiguredBots().catch(error => { console.error(error.message); process.exitCode = 1; });
 }

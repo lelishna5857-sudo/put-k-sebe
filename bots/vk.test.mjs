@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { sendVkAnswer } from './vk-card.mjs';
+import { prepareVk, connectVk } from './connect-vk.mjs';
+
+test('VK provisioning is optional, uses the selected community, and reuses the same callback', async () => {
+  assert.equal(await prepareVk(),null);
+  await assert.rejects(prepareVk('test',''),/VK_GROUP_ID/);
+  const url='https://worker.example/vk';
+  let server,added=0;
+  const api=async (token,method,p)=>{
+    assert.equal(token,'test');assert.equal(p.group_id,'42');
+    switch(method){
+      case 'groups.getCallbackConfirmationCode': return {code:'approved'};
+      case 'groups.setSettings': assert.equal(p.messages,1);return 1;
+      case 'groups.getCallbackServers': return {items:server?[server]:[]};
+      case 'groups.addCallbackServer': added++;server={id:3,url:p.url,secret_key:p.secret_key,status:'ok'};return {server_id:3};
+      case 'groups.setCallbackSettings':assert.equal(p.message_new,1);assert.equal(p.server_id,3);return 1;
+      case 'groups.getCallbackSettings':return {events:{message_new:1}};
+      default:assert.fail(method);
+    }
+  };
+  const secrets=await prepareVk('test','42',api);
+  const request=async (target,init)=>{
+    assert.equal(target,url);
+    assert.deepEqual(JSON.parse(init.body),{type:'confirmation',group_id:42,secret:secrets.VK_SECRET});
+    return new Response('approved');
+  };
+  for(let i=0;i<2;i++)assert.equal(await connectVk(secrets,url,api,request),'https://vk.me/club42');
+  assert.equal(added,1);
+});
+
+test('VK sends the original illustration and a playable voice note with no second choice menu',async t=>{
+  const sent=[];
+  const image=await readFile(new URL('../images/IMG_20261123_214127_702.jpg',import.meta.url));
+  const ogg=await readFile(new URL('../audio/vk/goal-original.ogg',import.meta.url));
+  t.mock.method(globalThis,'fetch',async (url,opts)=>{
+    if(url.endsWith('/image.jpg'))return new Response(image);
+    if(url.endsWith('/voice.ogg'))return new Response(ogg);
+    if(url==='https://upload.example/picture'){
+      assert.deepEqual(Buffer.from(await opts.body.get('photo').arrayBuffer()),image);
+      return Response.json({photo:'data',server:77,hash:'abc'});
+    }
+    if(url==='https://upload.example/voice'){
+      assert.deepEqual(Buffer.from(await opts.body.get('file').arrayBuffer()),ogg);
+      return Response.json({file:'voice-data'});
+    }
+    const p=Object.fromEntries(opts.body);assert.equal(p.access_token,'fixture');
+    const method=url.split('/').pop();let result;
+    switch(method){
+      case 'photos.getMessagesUploadServer':result={upload_url:'https://upload.example/picture'};break;
+      case 'photos.saveMessagesPhoto':result=[{owner_id:-42,id:31}];break;
+      case 'docs.getMessagesUploadServer':assert.equal(p.type,'audio_message');result={upload_url:'https://upload.example/voice'};break;
+      case 'docs.save':result={type:'audio_message',audio_message:{owner_id:-42,id:32}};break;
+      case 'messages.send':sent.push(p);result=123;break;
+      default:assert.fail(method);
+    }
+    return Response.json({response:result});
+  });
+  await sendVkAnswer('fixture',4,7,{text:'Цель',actions:['Цель'],media:{
+    photo:'https://assets.example/image.jpg',voice:'https://assets.example/voice.ogg',title:'Цель',note:'Следующая карта завтра.'
+  }});
+  assert.deepEqual(sent.map(p=>p.attachment),['photo-42_31','doc-42_32']);
+  assert.deepEqual(sent.map(p=>p.random_id),['7','-7']);
+  assert.deepEqual(JSON.parse(sent[0].keyboard).buttons,[]);
+  assert.doesNotMatch(sent[0].message,/https?:/);
+});

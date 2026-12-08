@@ -107,5 +107,6 @@ export async function trialReply(env, peer, input) {
   const base = (env.SITE_URL || 'https://lelishna5857-sudo.github.io/put-k-sebe/').replace(/\/?$/, '/');
   const link = path => new URL(path, base).href;
   return { text: [title, situation, mood, practice].join('\n\n'), actions: [replay, group],
-    media: { title, note: selection.note, photo: link(sample.image), audio: link(sample.audio) } };
+    media: { title, note: selection.note, photo: link(sample.image), audio: link(sample.audio),
+      voice: link(sample.audio.replace('audio/', 'audio/vk/').replace('.mp3', '.ogg')) } };
 }

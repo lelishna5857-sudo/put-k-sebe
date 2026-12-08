@@ -30,7 +30,7 @@ test('webhooks verify platform secrets and respond through the matching bot API'
   assert.equal(await (await post('vk',{...vk,type:'confirmation'})).text(),'verify');
   const message = {from_id:8,peer_id:8,conversation_message_id:42,text:'Расклад'};
   assert.equal(await (await post('vk',{...vk,type:'message_new',object:{message}})).text(),'ok');
-  assert.equal(calls[1].body.get('random_id'),'42');
+  assert.ok(Number(calls[1].body.get('random_id')) > 0);
   assert.equal(calls[1].body.get('message').match(/\?card=/g).length,3);
 });
 
