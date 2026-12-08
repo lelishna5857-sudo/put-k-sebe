@@ -27,7 +27,7 @@ export async function connectVk(config, url, api = vkApi, request = fetch) {
     throw new Error('Адрес /vk пока не готов к подтверждению. Повторите сборку.');
   }
 
-  await call('groups.setSettings', { messages:1, bots_capabilities:1, bots_start_button:1 });
+  await call('groups.setSettings', { messages:1, bots_capabilities:1 });
   const servers = await call('groups.getCallbackServers');
   const existing = servers.items.find(s => s.url === url);
   const fields = { url, title:'Путь к себе', secret_key:config.VK_SECRET };

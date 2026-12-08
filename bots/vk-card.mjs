@@ -29,12 +29,24 @@ async function voice(token, peer, media) {
   return attachment('doc', saved.audio_message);
 }
 
+const deckButton = 'put_k_sebe';
+
+// In a shared community inbox, ordinary messages remain for the administrators.
+export function vkTrialInput(message) {
+  if (message.text?.trim().toLowerCase() === 'путь к себе') return '/start';
+  try {
+    const payload = JSON.parse(message.payload || 'null');
+    if (typeof payload?.[deckButton] === 'string') return payload[deckButton];
+  } catch { /* Buttons belonging to other community tools need no response. */ }
+  return null;
+}
+
 export async function sendVkAnswer(token, peer, id, answer) {
   // A one-time keyboard folds after selection. An empty keyboard clears the previous menu.
   const buttons = [];
   if (!answer.media) {
     for (let i = 0; i < answer.actions.length; i += 2) {
-      buttons.push(answer.actions.slice(i, i + 2).map(label => ({ action:{type:'text', label}, color:'secondary' })));
+      buttons.push(answer.actions.slice(i, i + 2).map(label => ({ action:{type:'text', label, payload:JSON.stringify({[deckButton]:label})}, color:'secondary' })));
     }
   }
   const keyboard = JSON.stringify({ one_time:true, buttons });

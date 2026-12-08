@@ -1,4 +1,4 @@
-import { sendVkAnswer } from './vk-card.mjs';
+import { sendVkAnswer, vkTrialInput } from './vk-card.mjs';
 import { trialKeyboard } from './telegram-card.mjs';
 import cards from '../cards-data.js';
 
@@ -116,11 +116,13 @@ async function sendTelegram(env, message, updateId) {
 }
 
 async function sendVk(env, message) {
+  const input = env.BOT_MODE === 'trial' ? vkTrialInput(message) : message.text || '';
+  if (input === null) return ok();
   const id = message.conversation_message_id || message.id;
   // Conversation message IDs are scoped to a peer. VK send IDs are scoped to the sender.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(message.peer_id + ':' + id));
   const sendId = (new DataView(digest).getUint32(0) & 0x7fffffff) || 1;
-  const answer = await botReply(env, message.text || '', 'vk:'+message.peer_id, id);
+  const answer = await botReply(env, input, 'vk:'+message.peer_id, id);
   try {
     await sendVkAnswer(env.VK_TOKEN, message.peer_id, sendId, answer);
     return ok();

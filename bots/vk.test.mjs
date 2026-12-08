@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { sendVkAnswer } from './vk-card.mjs';
+import { sendVkAnswer, vkTrialInput } from './vk-card.mjs';
 import { prepareVk, connectVk } from './connect-vk.mjs';
 
 test('VK provisioning is optional, uses the selected community, and reuses the same callback', async () => {
@@ -65,4 +65,18 @@ test('VK sends the original illustration and a playable voice note with no secon
   assert.deepEqual(sent.map(p=>p.random_id),['7','-7']);
   assert.deepEqual(JSON.parse(sent[0].keyboard).buttons,[]);
   assert.doesNotMatch(sent[0].message,/https?:/);
+});
+
+test('main community inbox only routes the deck keyword and its own keyboard payload', async t => {
+  assert.equal(vkTrialInput({text:'  Путь к себе '}),'/start');
+  assert.equal(vkTrialInput({text:'Цель'}),null);
+  assert.equal(vkTrialInput({text:'Здравствуйте',payload:'{"command":"start"}'}),null);
+  assert.equal(vkTrialInput({text:'Опора',payload:'other'}),null);
+  let keyboard;
+  t.mock.method(globalThis,'fetch',async (_,opts)=>{
+    keyboard=JSON.parse(opts.body.get('keyboard'));return Response.json({response:1});
+  });
+  await sendVkAnswer('test',7,8,{text:'Выберите карту',actions:['Карта 1','Карта 2']});
+  const action=keyboard.buttons[0][1].action;
+  assert.equal(vkTrialInput({text:action.label,payload:action.payload}),'Карта 2');
 });
