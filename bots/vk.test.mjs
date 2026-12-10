@@ -6,7 +6,7 @@ import { prepareVk, connectVk } from './connect-vk.mjs';
 
 test('VK provisioning is optional, uses the selected community, and reuses the same callback', async () => {
   assert.equal(await prepareVk(),null);
-  await assert.rejects(prepareVk('test',''),/VK_GROUP_ID/);
+  await assert.rejects(prepareVk('', '42'), /VK_TOKEN/);
   const url='https://worker.example/vk';
   let server,added=0;
   const api=async (token,method,p)=>{
@@ -29,6 +29,22 @@ test('VK provisioning is optional, uses the selected community, and reuses the s
   };
   for(let i=0;i<2;i++)assert.equal(await connectVk(secrets,url,api,request),'https://vk.me/club42');
   assert.equal(added,1);
+});
+
+test('VK resolves the main community from its public address when only the token is set', async () => {
+  const api = async (token, method, params) => {
+    assert.equal(token, 'test');
+    if (method === 'groups.getById') {
+      assert.equal(params.group_id, 'budsoboy8');
+      return {groups: [{id: 42, screen_name: 'budsoboy8'}]};
+    }
+    assert.equal(method, 'groups.getCallbackConfirmationCode');
+    assert.equal(params.group_id, '42');
+    return {code: 'approved'};
+  };
+  assert.equal((await prepareVk('test', undefined, api)).VK_GROUP_ID, '42');
+  const wrongGroup = async () => ({groups: [{id: 10, screen_name: 'other'}]});
+  await assert.rejects(prepareVk('test', undefined, wrongGroup), /не подтвердил сообщество/);
 });
 
 test('VK sends the original illustration and a playable voice note with no second choice menu',async t=>{

@@ -2,12 +2,19 @@ import { createHmac } from 'node:crypto';
 import { vkApi } from './vk-api.mjs';
 
 export async function prepareVk(token, groupId, api = vkApi) {
-  if (!token && !groupId) return null;
   token = token?.trim();
   groupId = groupId?.trim();
-  if (!token || !/^[1-9]\d*$/.test(groupId ?? '')) {
-    throw new Error('Для VK заполните VK_TOKEN и числовой VK_GROUP_ID в переменных сборки.');
+  if (!token && !groupId) return null;
+  if (!token) throw new Error('Добавьте ключ сообщества в секрет сборки VK_TOKEN.');
+  if (!groupId) {
+    const { groups } = await api(token, 'groups.getById', { group_id: 'budsoboy8' });
+    const group = groups?.[0];
+    if (group?.screen_name?.toLowerCase() !== 'budsoboy8' || !Number.isSafeInteger(group.id) || group.id < 1) {
+      throw new Error('ВКонтакте не подтвердил сообщество budsoboy8. Проверьте адрес и ключ сообщества.');
+    }
+    groupId = String(group.id);
   }
+  if (!/^[1-9]\d*$/.test(groupId)) throw new Error('VK_GROUP_ID должен быть числовым номером сообщества.');
   const { code } = await api(token, 'groups.getCallbackConfirmationCode', { group_id: groupId });
   if (!code) throw new Error('ВКонтакте не выдал код подтверждения сообщества.');
   return {

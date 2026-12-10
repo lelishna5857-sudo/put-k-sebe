@@ -83,7 +83,7 @@ async function connectConfiguredBots() {
   console.log('Telegram подключён. Откройте ' + telegram + ' и нажмите «Старт».');
   if (vk) {
     const link = await connectVk(vk, new URL('/vk', workerUrl).href);
-    console.log('ВКонтакте подключён. Откройте ' + link + ' и нажмите «Начать».');
+    console.log('ВКонтакте подключён. Откройте ' + link + ' и отправьте «Путь к себе».');
   }
 }
 
