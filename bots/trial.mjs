@@ -1,19 +1,12 @@
 import { deliverTelegramCard } from './telegram-card.mjs';
 import cards from '../cards-data.js';
+import { samples, voicePath } from '../trial-cards.js';
 
 const day = 24 * 60 * 60 * 1000;
 const trialDuration = 3 * day;
 const group = 'Цель';
 const replay = 'Моя открытая карта';
 const start = 'Попробовать на 3 дня';
-const samples = [
-  { id: 19, image: 'images/19_Право_хотеть.jpg', audio: 'audio/19.mp3' },
-  { id: 20, image: 'images/20_Истинное_желание.jpg', audio: 'audio/20.mp3' },
-  { id: 21, image: 'images/21_Мечта.jpg', audio: 'audio/21.mp3' },
-  { id: 22, image: 'images/22_Ценности.jpg', audio: 'audio/22.mp3' },
-  { id: 23, image: 'images/23_Смысл.jpg', audio: 'audio/23.mp3' },
-  { id: 24, image: 'images/IMG_20261123_214127_702.jpg', audio: 'audio/goal-original.mp3' }
-];
 const choices = samples.map((_, i) => 'Карта ' + (i + 1));
 
 export function trialAction(text) {
@@ -117,5 +110,5 @@ export async function trialReply(env, peer, input) {
   const link = path => new URL(path, base).href;
   return { text: [title, situation, mood, practice].join('\n\n'), actions: [replay, group],
     media: { title, note: selection.note, photo: link(sample.image), audio: link(sample.audio),
-      voice: link(sample.audio.replace('audio/', 'audio/vk/').replace('.mp3', '.ogg')) } };
+      voice: link(voicePath(sample)), player: link('listen.html?card=' + sample.id) } };
 }

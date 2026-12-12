@@ -30,7 +30,8 @@ async function voice(token, peer, media) {
   const { file } = await upload(server, media.voice, 'file', 'card.ogg', signal);
   if (!file) throw new Error('ВКонтакте не принял запись');
   const saved = await vkApi(token, 'docs.save', { file, title: media.title }, signal);
-  return attachment('doc', saved.audio_message);
+  if (saved.audio_message?.duration === 0) throw new Error('ВКонтакте вернул пустую запись');
+  return attachment('audio_message', saved.audio_message);
 }
 
 const deckButton = 'put_k_sebe';
@@ -57,13 +58,41 @@ function menu(actions) {
   return JSON.stringify({ one_time:true, buttons });
 }
 
-function linkButton(label, link) {
-  return JSON.stringify({inline:true, buttons:[[{action:{type:'open_link', label, link}}]]});
+function playerButton(media) {
+  const action = {type:'open_link', label:'Послушать карту', link:media.player};
+  return JSON.stringify({inline:true, buttons:[[{action}]]});
 }
 
 export function logVkFailure(step, error) {
   // Never log tokens, upload URLs or message contents.
   console.warn('VK', step, error.method || error.name, error.code);
+}
+
+async function sendCard(send, card, player) {
+  try {
+    return await send(card);
+  } catch (error) {
+    logVkFailure('card', error);
+  }
+  if (card.attachment) {
+    try {
+      return await send({random_id:card.random_id, message:card.message, keyboard:card.keyboard});
+    } catch (error) {
+      logVkFailure('keyboard', error);
+    }
+  }
+  // Keep the player accessible even if VK rejects inline buttons.
+  return send({random_id:card.random_id, message:card.message + '\n\n' + player});
+}
+
+async function sendVoice(send, id, recording) {
+  try {
+    return await send({random_id:-id, attachment:recording});
+  } catch (error) {
+    // Retry a rejected attachment parameter using VK's older document syntax.
+    if (error.code !== 100) throw error;
+    return send({random_id:-id, attachment:recording.replace(/^audio_message/, 'doc')});
+  }
 }
 
 export async function sendVkAnswer(token, peer, id, answer) {
@@ -82,21 +111,21 @@ export async function sendVkAnswer(token, peer, id, answer) {
     }
   }
 
-  // The one-time menu closes on selection. Deliver the card before starting the voice upload.
-  const message = [answer.text, 'Запись можно послушать под картой.', prompt(media.note)].join('\n\n');
+  // VK can accept a voice message even when the recipient's app cannot play it.
+  const message = [answer.text, prompt(media.note)].join('\n\n');
+  const card = {random_id:id, message, keyboard:playerButton(media)};
   try {
-    const picture = await photo(token, peer, media);
-    await send({random_id:id, message, attachment:picture});
+    card.attachment = await photo(token, peer, media);
   } catch (error) {
     logVkFailure('photo', error);
-    await send({random_id:id, message, keyboard:linkButton('Открыть изображение', media.photo)});
+    // The player also displays the original illustration.
   }
+  await sendCard(send, card, media.player);
   // Separate, stable IDs allow VK to deduplicate either message on callback retries.
   try {
     const recording = await voice(token, peer, media);
-    return await send({random_id:-id, attachment:recording});
+    return await sendVoice(send, id, recording);
   } catch (error) {
     logVkFailure('voice', error);
-    return send({random_id:-id, message:media.title, keyboard:linkButton('Послушать карту', media.audio)});
   }
 }

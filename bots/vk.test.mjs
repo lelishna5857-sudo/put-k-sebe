@@ -49,7 +49,7 @@ test('VK resolves the main community from its public address when only the token
   await assert.rejects(prepareVk('test', undefined, wrongGroup), /не подтвердил сообщество/);
 });
 
-test('VK sends the original illustration and a playable voice note with no second choice menu',async t=>{
+test('VK posts the player on the card even when the native voice message is accepted',async t=>{
   const sent=[];
   const image=await readFile(new URL('../images/IMG_20261123_214127_702.jpg',import.meta.url));
   const ogg=await readFile(new URL('../audio/vk/goal-original.ogg',import.meta.url));
@@ -70,18 +70,23 @@ test('VK sends the original illustration and a playable voice note with no secon
       case 'photos.getMessagesUploadServer':result={upload_url:'https://upload.example/picture'};break;
       case 'photos.saveMessagesPhoto':result=[{owner_id:-42,id:31}];break;
       case 'docs.getMessagesUploadServer':assert.equal(p.type,'audio_message');result={upload_url:'https://upload.example/voice'};break;
-      case 'docs.save':result={type:'audio_message',audio_message:{owner_id:-42,id:32}};break;
+      case 'docs.save':result={type:'audio_message',audio_message:{owner_id:-42,id:32,access_key:'abc',duration:35}};break;
       case 'messages.send':sent.push(p);result=123;break;
       default:assert.fail(method);
     }
     return Response.json({response:result});
   });
   await sendVkAnswer('fixture',4,7,{text:'Цель',actions:['Цель'],media:{
-    photo:'https://assets.example/image.jpg',voice:'https://assets.example/voice.ogg',title:'Цель',note:'Завтра отправьте /start.'
+    photo:'https://assets.example/image.jpg',voice:'https://assets.example/voice.ogg',title:'Цель',note:'Завтра отправьте /start.',
+    player:'https://assets.example/listen.html?card=24'
   }});
-  assert.deepEqual(sent.map(p=>p.attachment),['photo-42_31','doc-42_32']);
+  assert.deepEqual(sent.map(p=>p.attachment),['photo-42_31','audio_message-42_32_abc']);
   assert.deepEqual(sent.map(p=>p.random_id),['7','-7']);
-  assert.equal(sent[0].keyboard, undefined);
+  const keyboard = JSON.parse(sent[0].keyboard);
+  assert.equal(keyboard.inline, true);
+  assert.deepEqual(keyboard.buttons, [[{action:{
+    type:'open_link', label:'Послушать карту', link:'https://assets.example/listen.html?card=24'
+  }}]]);
   assert.doesNotMatch(sent[0].message,/https?:/);
   assert.match(sent[0].message, /Завтра отправьте «Путь к себе»\./);
 });
@@ -101,7 +106,7 @@ test('VK recognizes the deck keyword and its own keyboard payload', async t => {
   assert.equal(vkTrialInput({text:action.label,payload:JSON.parse(action.payload)}),'Карта 2');
 });
 
-test('VK still delivers the image and offers the original MP3 if voice upload is rejected', async t => {
+test('VK keeps the player on the image if voice upload is rejected', async t => {
   const sent = [];
   t.mock.method(console, 'warn', () => {});
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
@@ -114,10 +119,11 @@ test('VK still delivers the image and offers the original MP3 if voice upload is
     sent.push(Object.fromEntries(opts.body));
     return Response.json({response:1});
   });
-  const media = {photo:'https://example.org/card.jpg', audio:'https://example.org/original.mp3', title:'Цель', note:'Завтра'};
+  const media = {photo:'https://example.org/card.jpg', player:'https://example.org/listen.html?card=24', title:'Цель', note:'Завтра'};
   await sendVkAnswer('test', 8, 41, {text:'Цель', media});
   assert.equal(sent[0].attachment, 'photo-42_31');
-  assert.equal(JSON.parse(sent[1].keyboard).buttons[0][0].action.link, media.audio);
+  assert.equal(sent.length,1);
+  assert.equal(JSON.parse(sent[0].keyboard).buttons[0][0].action.link, media.player);
 });
 
 test('VK accepts a draw before uploads finish and reopens the same card after failed media', async t => {
@@ -163,16 +169,16 @@ test('VK accepts a draw before uploads finish and reopens the same card after fa
   release();
   await pending.shift();
   assert.equal(warnings.mock.callCount(),2);
-  const picture = JSON.parse(sent[3].keyboard).buttons[0][0].action;
-  const audio = JSON.parse(sent[4].keyboard).buttons[0][0].action;
-  assert.equal(picture.type,'open_link');
-  assert.match(picture.link,/\/images\/.+\.jpg$/);
-  assert.match(audio.link,/\/audio\/.+\.mp3$/);
-  assert.ok(sent[3].message.startsWith(sent[4].message));
+  const player = JSON.parse(sent[3].keyboard).buttons[0][0].action;
+  assert.equal(player.type,'open_link');
+  assert.match(player.link,/\/listen\.html\?card=(19|2[0-4])$/);
+  const card = new URL(player.link).searchParams.get('card');
+  const cards = JSON.parse(await readFile(new URL('../content/cards.json',import.meta.url)));
+  assert.ok(sent[3].message.startsWith(cards['card'+card].title));
   const draw = records.get('draw');
   await ask('Путь к себе');
   await pending.shift();
-  assert.equal(sent[5].message,sent[3].message);
-  assert.equal(sent[6].keyboard,sent[4].keyboard);
+  assert.equal(sent[4].message,sent[3].message);
+  assert.equal(sent[4].keyboard,sent[3].keyboard);
   assert.equal(records.get('draw'),draw);
 });

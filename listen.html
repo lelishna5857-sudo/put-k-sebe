@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Путь к себе · Ольга Денисова</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    main { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; padding: 20px; text-align: center; }
+    article { width: min(390px, 100vw - 40px); }
+    img { display: block; height: clamp(110px, 42vh, 390px); max-width: 100%; margin: 0 auto; border: 1px solid var(--gold-deep); border-radius: 12px; }
+    h1 { margin: 16px 0 0; font-size: 2rem; text-transform: none; letter-spacing: .02em; }
+    p { margin: 6px 0 20px; color: var(--muted); }
+    audio { display: block; width: 100%; margin-top: 16px; }
+    a { color: var(--gold); }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+  <main>
+    <article>
+      <p class="eyebrow">Путь к себе</p>
+      <img hidden alt="">
+      <h1>Запись карты</h1>
+      <p>Ольга Денисова</p>
+      <div id="controls" hidden>
+        <button class="btn btn-gold" type="button">▶ Слушать</button>
+        <audio controls preload="metadata" aria-label="Запись карты"></audio>
+      </div>
+      <p id="status" role="status">Загружаем запись…</p>
+      <a hidden>Открыть MP3</a>
+    </article>
+  </main>
+  <script type="module">
+    import { samples, voicePath } from './trial-cards.js';
+
+    const id = Number(new URLSearchParams(location.search).get('card'));
+    const sample = samples.find(item => item.id === id);
+    const status = document.querySelector('#status');
+    const audio = document.querySelector('audio');
+    const button = document.querySelector('button');
+    const link = document.querySelector('a');
+
+    function showError() {
+      status.textContent = 'Не удалось включить запись. Откройте её по ссылке ниже.';
+      link.hidden = false;
+    }
+
+    if (!sample) {
+      status.textContent = 'Откройте плеер кнопкой под вашей картой в сообщениях ВК.';
+    } else {
+      const cover = document.querySelector('img');
+      cover.onload = () => { cover.hidden = false; };
+      cover.src = sample.image;
+      link.href = sample.audio;
+      status.textContent = '';
+      document.querySelector('#controls').hidden = false;
+      button.onclick = () => {
+        if (audio.paused) audio.play().catch(showError);
+        else audio.pause();
+      };
+      audio.onplaying = () => {
+        status.textContent = '';
+        link.hidden = true;
+        button.textContent = 'Пауза';
+      };
+      audio.onpause = () => { button.textContent = '▶ Слушать'; };
+      audio.onerror = showError;
+      const mp3 = document.createElement('source');
+      mp3.src = sample.audio;
+      mp3.type = 'audio/mpeg';
+      const ogg = document.createElement('source');
+      ogg.src = voicePath(sample);
+      ogg.type = 'audio/ogg; codecs=opus';
+      ogg.onerror = showError;
+      audio.append(mp3, ogg);
+
+      // Playback remains available even if the title cannot be loaded.
+      fetch('content/cards.json').then(response => response.json()).then(cards => {
+        const title = cards['card' + id].title;
+        document.querySelector('h1').textContent = title;
+        document.title = title + ' · Путь к себе';
+        cover.alt = title;
+      }).catch(() => {});
+    }
+  </script>
+</body>
+</html>
