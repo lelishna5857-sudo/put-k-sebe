@@ -30,10 +30,11 @@ async function voice(token, peer, media) {
 }
 
 const deckButton = 'put_k_sebe';
+const keyword = 'Путь к себе';
 
 // In a shared community inbox, ordinary messages remain for the administrators.
 export function vkTrialInput(message) {
-  if (message.text?.trim().toLowerCase() === 'путь к себе') return '/start';
+  if (message.text?.trim().toLowerCase() === keyword.toLowerCase()) return '/start';
   try {
     const payload = JSON.parse(message.payload || 'null');
     if (typeof payload?.[deckButton] === 'string') return payload[deckButton];
@@ -51,10 +52,11 @@ export async function sendVkAnswer(token, peer, id, answer) {
   }
   const keyboard = JSON.stringify({ one_time:true, buttons });
   const send = params => vkApi(token, 'messages.send', {peer_id:peer, ...params});
-  if (!answer.media) return send({random_id:id, message:answer.text, keyboard});
+  const prompt = text => text.replace('/start', '«' + keyword + '»');
+  if (!answer.media) return send({random_id:id, message:prompt(answer.text), keyboard});
 
   const [picture, recording] = await Promise.all([photo(token, peer, answer.media), voice(token, peer, answer.media)]);
-  const message = [answer.text, 'Нажмите ▶ на голосовой записи под картой.', answer.media.note].join('\n\n');
+  const message = [answer.text, 'Нажмите ▶ на голосовой записи под картой.', prompt(answer.media.note)].join('\n\n');
   await send({random_id:id, message, keyboard, attachment:picture});
   // Separate, stable IDs allow VK to deduplicate either message on callback retries.
   return send({random_id:-id, attachment:recording});

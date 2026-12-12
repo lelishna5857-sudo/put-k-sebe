@@ -76,12 +76,13 @@ test('VK sends the original illustration and a playable voice note with no secon
     return Response.json({response:result});
   });
   await sendVkAnswer('fixture',4,7,{text:'Цель',actions:['Цель'],media:{
-    photo:'https://assets.example/image.jpg',voice:'https://assets.example/voice.ogg',title:'Цель',note:'Следующая карта завтра.'
+    photo:'https://assets.example/image.jpg',voice:'https://assets.example/voice.ogg',title:'Цель',note:'Завтра отправьте /start.'
   }});
   assert.deepEqual(sent.map(p=>p.attachment),['photo-42_31','doc-42_32']);
   assert.deepEqual(sent.map(p=>p.random_id),['7','-7']);
   assert.deepEqual(JSON.parse(sent[0].keyboard).buttons,[]);
   assert.doesNotMatch(sent[0].message,/https?:/);
+  assert.match(sent[0].message, /Завтра отправьте «Путь к себе»\./);
 });
 
 test('main community inbox only routes the deck keyword and its own keyboard payload', async t => {
