@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { sendVkAnswer, vkTrialInput } from './vk-card.mjs';
 import { prepareVk, connectVk } from './connect-vk.mjs';
+import worker, { TrialAccess } from './worker.mjs';
 
 test('VK provisioning is optional, uses the selected community, and reuses the same callback', async () => {
   assert.equal(await prepareVk(),null);
@@ -80,12 +81,12 @@ test('VK sends the original illustration and a playable voice note with no secon
   }});
   assert.deepEqual(sent.map(p=>p.attachment),['photo-42_31','doc-42_32']);
   assert.deepEqual(sent.map(p=>p.random_id),['7','-7']);
-  assert.deepEqual(JSON.parse(sent[0].keyboard).buttons,[]);
+  assert.equal(sent[0].keyboard, undefined);
   assert.doesNotMatch(sent[0].message,/https?:/);
   assert.match(sent[0].message, /Завтра отправьте «Путь к себе»\./);
 });
 
-test('main community inbox only routes the deck keyword and its own keyboard payload', async t => {
+test('VK recognizes the deck keyword and its own keyboard payload', async t => {
   assert.equal(vkTrialInput({text:'  Путь к себе '}),'/start');
   assert.equal(vkTrialInput({text:'Цель'}),null);
   assert.equal(vkTrialInput({text:'Здравствуйте',payload:'{"command":"start"}'}),null);
@@ -97,4 +98,81 @@ test('main community inbox only routes the deck keyword and its own keyboard pay
   await sendVkAnswer('test',7,8,{text:'Выберите карту',actions:['Карта 1','Карта 2']});
   const action=keyboard.buttons[0][1].action;
   assert.equal(vkTrialInput({text:action.label,payload:action.payload}),'Карта 2');
+  assert.equal(vkTrialInput({text:action.label,payload:JSON.parse(action.payload)}),'Карта 2');
+});
+
+test('VK still delivers the image and offers the original MP3 if voice upload is rejected', async t => {
+  const sent = [];
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    if (url.endsWith('photos.getMessagesUploadServer')) return Response.json({response:{upload_url:'https://upload.example/picture'}});
+    if (url.endsWith('card.jpg')) return new Response('photo');
+    if (url.endsWith('/picture')) return Response.json({photo:'data',server:77,hash:'abc'});
+    if (url.endsWith('photos.saveMessagesPhoto')) return Response.json({response:[{id:31, owner_id:-42}]});
+    if (url.endsWith('docs.getMessagesUploadServer')) return Response.json({error:{error_code:15}});
+    assert.ok(url.endsWith('messages.send'));
+    sent.push(Object.fromEntries(opts.body));
+    return Response.json({response:1});
+  });
+  const media = {photo:'https://example.org/card.jpg', audio:'https://example.org/original.mp3', title:'Цель', note:'Завтра'};
+  await sendVkAnswer('test', 8, 41, {text:'Цель', media});
+  assert.equal(sent[0].attachment, 'photo-42_31');
+  assert.equal(JSON.parse(sent[1].keyboard).buttons[0][0].action.link, media.audio);
+});
+
+test('VK accepts a draw before uploads finish and reopens the same card after failed media', async t => {
+  const records = new Map();
+  const txn = {get: key => records.get(key), put: (key, value) => records.set(key, value), delete: key => records.delete(key)};
+  const actor = new TrialAccess({storage:{transaction: fn => fn(txn)}});
+  const env = {
+    VK_SECRET:'test', VK_TOKEN:'test', VK_GROUP_ID:'42', BOT_MODE:'trial',
+    TRIALS:{idFromName: name => name, get: () => ({fetch: (url, opts) => actor.fetch(new Request(url,opts))})}
+  };
+  const pending = [];
+  const ctx = {waitUntil: promise => pending.push(promise)};
+  const sent = [];
+  let event = 0;
+  async function ask(text, payload) {
+    const message = {from_id:8,peer_id:8,out:'0',conversation_message_id:++event,text,payload};
+    const req = new Request('https://worker.example/vk', {
+      method:'POST', body:JSON.stringify({secret:'test',group_id:42,type:'message_new',object:{message}})
+    });
+    assert.equal(await (await worker.fetch(req,env,ctx)).text(), 'ok');
+  }
+  const warnings = t.mock.method(console,'warn',() => {});
+  let release;
+  const stalled = new Promise(resolve => { release = resolve; });
+  t.mock.method(globalThis,'fetch',async (url,opts) => {
+    if (url.endsWith('messages.send')) {
+      sent.push(Object.fromEntries(opts.body));
+      return Response.json({response:1});
+    }
+    if (url.endsWith('photos.getMessagesUploadServer')) await stalled;
+    return Response.json({error:{error_code:15}});
+  });
+  await ask('Цель');
+  assert.equal(sent.length,0);
+  await ask('Путь к себе');
+  const start = JSON.parse(sent[0].keyboard).buttons[0][0].action;
+  await ask(start.label,start.payload);
+  await ask('Цель');
+  assert.equal(JSON.parse(sent[2].keyboard).buttons.flat().length,6);
+  await ask('Карта 1');
+  assert.equal(pending.length,1);
+  assert.equal(sent.length,3);
+  release();
+  await pending.shift();
+  assert.equal(warnings.mock.callCount(),2);
+  const picture = JSON.parse(sent[3].keyboard).buttons[0][0].action;
+  const audio = JSON.parse(sent[4].keyboard).buttons[0][0].action;
+  assert.equal(picture.type,'open_link');
+  assert.match(picture.link,/\/images\/.+\.jpg$/);
+  assert.match(audio.link,/\/audio\/.+\.mp3$/);
+  assert.ok(sent[3].message.startsWith(sent[4].message));
+  const draw = records.get('draw');
+  await ask('Путь к себе');
+  await pending.shift();
+  assert.equal(sent[5].message,sent[3].message);
+  assert.equal(sent[6].keyboard,sent[4].keyboard);
+  assert.equal(records.get('draw'),draw);
 });

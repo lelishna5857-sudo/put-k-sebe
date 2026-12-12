@@ -1,9 +1,9 @@
-import { sendVkAnswer, vkTrialInput } from './vk-card.mjs';
+import { logVkFailure, sendVkAnswer, vkTrialInput } from './vk-card.mjs';
 import { trialKeyboard } from './telegram-card.mjs';
 import cards from '../cards-data.js';
 
 export { TrialAccess } from './trial.mjs';
-import { trialReply } from './trial.mjs';
+import { trialReply, trialAction } from './trial.mjs';
 
 const site = 'https://lelishna5857-sudo.github.io/put-k-sebe/';
 const actions = ['Выбрать карту', 'Карта дня', 'Расклад на 3 карты'];
@@ -39,7 +39,7 @@ const forbidden = () => new Response('Forbidden', {status:403});
 const unavailable = () => new Response('Service unavailable', {status:503});
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
     if (!['/telegram','/vk'].includes(path)) return new Response('Not found', {status:404});
     if (request.method !== 'POST') return new Response('Method not allowed', {status:405, headers:{Allow:'POST'}});
@@ -82,8 +82,8 @@ export default {
     if (data.type !== 'message_new') return ok();
     if (!env.VK_TOKEN) return unavailable();
     const m = data.object?.message;
-    if (!m || m.out || m.from_id <= 0 || m.peer_id !== m.from_id) return ok();
-    return sendVk(env, m);
+    if (!m || Number(m.out) || m.from_id <= 0 || m.peer_id !== m.from_id) return ok();
+    return sendVk(env, m, ctx);
   }
 };
 
@@ -115,18 +115,30 @@ async function sendTelegram(env, message, updateId) {
   return response.ok && (await response.json()).ok ? ok() : unavailable();
 }
 
-async function sendVk(env, message) {
-  const input = env.BOT_MODE === 'trial' ? vkTrialInput(message) : message.text || '';
+async function sendVk(env, message, ctx) {
+  let input = message.text || '';
+  if (env.BOT_MODE === 'trial') {
+    input = vkTrialInput(message);
+    if (input === null && !message.payload) input = trialAction(message.text);
+  }
   if (input === null) return ok();
   const id = message.conversation_message_id || message.id;
   // Conversation message IDs are scoped to a peer. VK send IDs are scoped to the sender.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(message.peer_id + ':' + id));
   const sendId = (new DataView(digest).getUint32(0) & 0x7fffffff) || 1;
-  const answer = await botReply(env, input, 'vk:'+message.peer_id, id);
   try {
-    await sendVkAnswer(env.VK_TOKEN, message.peer_id, sendId, answer);
+    const answer = await botReply(env, input, 'vk:'+message.peer_id, id);
+    if (!answer) return ok();
+    const delivery = sendVkAnswer(env.VK_TOKEN, message.peer_id, sendId, answer);
+    if (answer.media && ctx) {
+      // VK expects an acknowledgement before both uploads can reliably finish.
+      ctx.waitUntil(delivery.catch(error => logVkFailure('delivery', error)));
+    } else {
+      await delivery;
+    }
     return ok();
-  } catch {
+  } catch (error) {
+    logVkFailure('reply', error);
     return unavailable();
   }
 }

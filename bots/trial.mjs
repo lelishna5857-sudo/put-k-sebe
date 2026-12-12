@@ -16,6 +16,11 @@ const samples = [
 ];
 const choices = samples.map((_, i) => 'Карта ' + (i + 1));
 
+export function trialAction(text) {
+  const command = text?.trim().toLowerCase();
+  return [start, group, replay, ...choices].find(label => label.toLowerCase() === command) ?? null;
+}
+
 // Keep the six face-down positions stable for this reader and for retried updates.
 async function deal(peer) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sample-v1:' + peer));
@@ -35,10 +40,12 @@ function nextDrawNote(next, expires) {
 }
 
 // Read eligibility and reserve a card in the same transaction, even for simultaneous taps.
-async function choose(txn, input) {
+async function choose(txn, input, vk) {
   const cmd = input.trim().toLowerCase();
   const now = Date.now();
   let expires = await txn.get('expires');
+  // Only accept typed button labels in a VK conversation that opened the deck.
+  if (vk && cmd !== '/start' && cmd !== start.toLowerCase() && (expires === undefined || now >= expires)) return null;
   if (expires === undefined && cmd === start.toLowerCase()) {
     expires = now + trialDuration;
     await txn.put('expires', expires);
@@ -52,7 +59,7 @@ async function choose(txn, input) {
   const last = await txn.get('draw');
   const index = choices.findIndex(label => label.toLowerCase() === cmd);
   const ready = !last || now >= last.at + day;
-  if (last && (cmd === replay.toLowerCase() || index === last.slot)) {
+  if (last && (cmd === replay.toLowerCase() || index === last.slot || (vk && cmd === '/start' && !ready))) {
     return { slot: last.slot, note: ready ? 'Чтобы выбрать следующую карту, отправьте /start.' : nextDrawNote(last.at + day, expires) };
   }
   if (!ready) return {
@@ -92,16 +99,18 @@ export class TrialAccess {
       return send;
     }
     const input = await request.text();
-    return Response.json(await this.storage.transaction(txn => choose(txn, input)));
+    const vk = new URL(request.url).pathname === '/vk';
+    return Response.json(await this.storage.transaction(txn => choose(txn, input, vk)));
   }
 }
 
 export async function trialReply(env, peer, input) {
   const trial = env.TRIALS.get(env.TRIALS.idFromName(peer));
-  const result = await trial.fetch('https://trial.internal/', { method: 'POST', body: input });
+  const url = peer.startsWith('vk:') ? 'https://trial.internal/vk' : 'https://trial.internal/';
+  const result = await trial.fetch(url, { method: 'POST', body: input });
   if (!result.ok) throw new Error('Trial storage unavailable');
   const selection = await result.json();
-  if (selection.slot === undefined) return selection;
+  if (selection?.slot === undefined) return selection;
   const sample = (await deal(peer))[selection.slot];
   const [title, situation, mood, practice] = cards[sample.id - 1];
   const base = (env.SITE_URL || 'https://lelishna5857-sudo.github.io/put-k-sebe/').replace(/\/?$/, '/');
