@@ -60,7 +60,10 @@ content:
       type: string
       required: true
     - name: botUrl
-      label: Ссылка на демобота (после подключения)
+      label: Ссылка на бота в Telegram
+      type: string
+    - name: vkBotUrl
+      label: Ссылка на сообщения сообщества ВКонтакте
       type: string
   - name: how
     label: Как это работает
@@ -165,9 +168,13 @@ content:
       type: text
       required: true
     - name: button
-      label: Кнопка
+      label: Кнопка бесплатного тестирования
       type: string
       required: true
+    - name: checkoutUrl
+      label: Адрес страницы оформления доступа
+      description: Публичная HTTPS-ссылка на оформление доступа включает кнопку оплаты. До запуска продаж оставьте поле пустым. Ключи сюда вводить нельзя.
+      type: string
   - name: author
     label: Об авторе
     type: object

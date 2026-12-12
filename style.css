@@ -79,6 +79,13 @@ h3 { font-size: 1.35rem; color: var(--text); }
 
 /* Первый экран */
 .hero { text-align: center; padding: 64px 16px 48px; }
+#trial-links { max-width: 440px; margin: 28px auto 0; padding-top: 20px; border-top: 1px solid var(--line); }
+#trial-links .note { margin: 0 0 14px; font-size: .92rem; color: var(--text); text-wrap: balance; }
+.bot-links { display: flex; justify-content: center; gap: 12px; }
+.bot-links > div { flex: 1; max-width: 210px; }
+.bot-links .btn { width: 100%; padding: 12px 4px; letter-spacing: .09em; }
+.bot-links small { display: block; margin-top: 7px; color: var(--muted); line-height: 1.4; text-wrap: balance; }
+.bot-links .btn:hover, .bot-links .btn:focus-visible { border-color: var(--gold); }
 
 /* Секции */
 .section { max-width: 760px; margin: 0 auto; padding: 48px 16px; }

@@ -1,3 +1,26 @@
+function publicUrl(value) {
+  if (typeof value !== 'string' || !/^https:\/\/[^\s]+$/i.test(value)) return null;
+  try {
+    const url = new URL(value);
+    if (!url.username && !url.password) return url;
+  } catch { /* Leave an invalid link inactive while it is being edited. */ }
+  return null;
+}
+
+function showBotLinks(hero) {
+  // Older pages stored either platform in botUrl.
+  const primary = publicUrl(hero.botUrl);
+  const telegram = primary?.hostname === 't.me' && primary.pathname !== '/' ? primary : null;
+  const vk = [publicUrl(hero.vkBotUrl), primary].find(url =>
+    url && url.pathname !== '/' && ['vk.me', 'vk.com', 'vk.ru'].includes(url.hostname));
+  for (const [id, url] of [['telegram-trial', telegram], ['vk-trial', vk]]) {
+    const container = document.getElementById(id);
+    container.hidden = !url;
+    if (url) container.querySelector('a').href = url.href;
+  }
+  document.getElementById('trial-links').hidden = !telegram && !vk;
+}
+
 async function loadPageContent() {
   const response = await fetch('content/home.json', { cache: 'no-cache' });
   if (!response.ok) return;
@@ -20,10 +43,14 @@ async function loadPageContent() {
     }
   }
 
-  if (/^https:\/\/(t\.me|vk\.me|vk\.com)\/[^\s]+$/.test(content.hero?.botUrl || '')) {
-    const trial = document.getElementById('trial-link');
-    trial.querySelector('a').href = content.hero.botUrl;
-    trial.hidden = false;
+  if (content.hero) showBotLinks(content.hero);
+
+  const checkout = publicUrl(content.price?.checkoutUrl);
+  if (checkout) {
+    const button = document.querySelector('[data-copy="price.button"]');
+    button.href = checkout.href;
+    button.textContent = 'Перейти к оплате';
+    document.querySelector('[data-copy="price.status"]').hidden = true;
   }
 
   for (const list of document.querySelectorAll('[data-list]')) {

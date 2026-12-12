@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Montserrat:wght@400;500;600&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=single-price">
+  <link rel="stylesheet" href="style.css?v=bot-links-1">
 </head>
 <body>
   <div class="stars" aria-hidden="true"></div>
@@ -21,9 +21,21 @@
     <p class="lead"><span data-copy="hero.lead">Вытяни карту и прочитай свой настрой на день. Послушай</span> <a href="?card=24" style="color:inherit" data-copy="hero.sample">авторскую запись к карте «Цель»</a>.</p>
     <div class="buttons">
       <a class="btn btn-gold" href="#demo" data-copy="hero.button">Открыть колоду</a>
-      <span id="trial-link" hidden><a class="btn btn-line">Попробовать колоду на 3 дня</a></span>
+      <a class="btn btn-line" href="#prices">Условия доступа</a>
     </div>
-    <p class="note" data-copy="hero.note">Слушай карты и выбирай свой настрой на день</p>
+    <nav id="trial-links" aria-label="Попробовать колоду в боте">
+      <p class="note" data-copy="hero.note">В боте бесплатно 3 дня. Одна карта каждые 24 часа.</p>
+      <div class="bot-links">
+        <div id="telegram-trial">
+          <a class="btn btn-line" href="https://t.me/put_k_sebe_olga_bot?start=site" aria-describedby="telegram-hint">Telegram</a>
+          <small id="telegram-hint">Нажми «Старт»</small>
+        </div>
+        <div id="vk-trial">
+          <a class="btn btn-line" href="https://vk.me/budsoboy8" aria-describedby="vk-hint">ВКонтакте</a>
+          <small id="vk-hint">Напиши «Путь к себе»</small>
+        </div>
+      </div>
+    </nav>
   </header>
 
   <main>
@@ -159,7 +171,7 @@
     <p>© <span id="year">2026</span> Путь к себе</p>
   </footer>
 
-  <script src="page-content.js?v=1"></script>
+  <script src="page-content.js?v=bot-links-1"></script>
   <script src="script.js?v=editable-deck-1"></script>
 </body>
 </html>
