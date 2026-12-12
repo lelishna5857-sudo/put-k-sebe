@@ -22,6 +22,7 @@ test('VK provisioning is optional, uses the selected community, and reuses the s
     }
   };
   const secrets=await prepareVk('test','42',api);
+  assert.match(secrets.VK_SECRET, /^[a-f0-9]{48}$/);
   const request=async (target,init)=>{
     assert.equal(target,url);
     assert.deepEqual(JSON.parse(init.body),{type:'confirmation',group_id:42,secret:secrets.VK_SECRET});

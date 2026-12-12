@@ -19,7 +19,8 @@ export async function prepareVk(token, groupId, api = vkApi) {
   if (!code) throw new Error('ВКонтакте не выдал код подтверждения сообщества.');
   return {
     VK_TOKEN:token, VK_GROUP_ID:groupId, VK_CONFIRMATION:code,
-    VK_SECRET:createHmac('sha256',token).update('put-k-sebe/vk/callback/' + groupId).digest('hex')
+    // Both VK callback registration methods limit secret_key to 50 characters.
+    VK_SECRET: createHmac('sha256', token).update('put-k-sebe/vk/callback/' + groupId).digest('hex').slice(0, 48)
   };
 }
 
